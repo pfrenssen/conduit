@@ -7,7 +7,7 @@ name = "conduit-mcp"
 version = "0.2.2"
 description = "The MCP Server for Phabricator and Phorge"
 readme = "README.md"
-requires-python = ">=3.8"
+requires-python = ">=3.11"
 authors = [
     {name = "mcpnow.io", email = "support@mcpnow.io"}
 ]

@@ -1,5 +1,9 @@
 # Conduit MCP Server - AI Development Guide
 
+## Repository Status
+
+This repository (pfrenssen/conduit) is maintained as an independent fork of cortex-app/conduit. Develop on branch `fork`; `main` mirrors upstream. Do not open pull requests to cortex-app/conduit: upstream does not review outside contributions, and the open ones (#40, #43, #44, #45, #47) stay as they are.
+
 ## Architecture Overview
 
 Conduit is a Model Context Protocol (MCP) server that provides seamless integration with Phabricator and Phorge APIs through a modular client pattern with unified entry points.
@@ -22,26 +26,12 @@ Conduit is a Model Context Protocol (MCP) server that provides seamless integrat
 
 ### Environment Setup
 
-This project uses `uv` virtual environment. Before executing any Python code, activate the Python virtual environment first:
+The project needs Python 3.11 or later. Create the virtual environment in `venv/` (ignored by git) and install the project with its test dependencies:
 ```bash
-# Since this is a Phabricator MCP Server, you may set environment variables
-# Example environment variables (replace with your actual values):
-# export PHABRICATOR_TOKEN="your-32-character-token"
-# export PHABRICATOR_URL="https://your-phabricator-instance.com/api/"
-# export PHABRICATOR_PROXY="socks5://127.0.0.1:1080"  # Optional
-# export PHABRICATOR_DISABLE_CERT_VERIFY=1  # Optional (security risk)
-
-# Actual execution with environment variables:
-PHABRICATOR_TOKEN="your-32-character-token" \
-PHABRICATOR_URL="https://your-phabricator-instance.com/api/" \
-PHABRICATOR_PROXY="socks5://127.0.0.1:1080" \
-PHABRICATOR_DISABLE_CERT_VERIFY=1 \
-source venv/bin/activate && python your_script.py
-
-# Example, actual name may changed
-source venv/bin/activate && uv pip xxx
-source xxx && python xxx
+uv venv venv && VIRTUAL_ENV=venv uv pip install -e '.[test]'
 ```
+
+The server reads its configuration from environment variables: `PHABRICATOR_TOKEN`, `PHABRICATOR_URL`, and optionally `PHABRICATOR_PROXY` (e.g. `socks5://127.0.0.1:1080`) and `PHABRICATOR_DISABLE_CERT_VERIFY=1` (security risk).
 
 ### MCP Server Execution Modes
 
@@ -66,14 +56,10 @@ docker run -d --rm -p 8080:80 --name phorge_debug phorge_debug
 ```
 Use `docker ps` to determine whether the user has run the phorge image already. The phorge_debug container will automatically initialize the Phorge environment, enable username/password authorization, and generate a User API key for the default admin user with password `Passw0rd`. By default, you can access your locally running Phorge instance at http://127.0.0.1:8080/.
 
-You can retrieve the User API Key by entering the following command:
+`docker exec phorge_debug /usr/local/bin/get-api-token.sh` prints the User API token. Run the tests with the token read from the container, so it never appears in the command:
 ```bash
-docker exec phorge_debug /usr/local/bin/get-api-token.sh
-```
-
-Before executing any Python code or command, you need to activate the Python virtual environment first. Use `source xxx/bin/activate` to activate venv. After that, you can run unittest (or any Python command) locally by this command:
-```bash
-PHABRICATOR_TOKEN=<api-token> PHABRICATOR_URL=http://127.0.0.1:8080/api/ pytest # or any Python command
+PHABRICATOR_TOKEN="$(docker exec phorge_debug /usr/local/bin/get-api-token.sh)" \
+PHABRICATOR_URL=http://127.0.0.1:8080/api/ venv/bin/pytest
 ```
 
 **Note on Testing Strategy**: The unit tests in this project are designed to test against live Phabricator/Phorge instances without mocking. This ensures all code works correctly with real API responses. Tests accept a `PHABRICATOR_URL` and `PHABRICATOR_TOKEN` environment variable to connect to the test instance. All tests in `conduit/client/tests/` and `conduit/tests/` are integration tests that verify real API behavior.
