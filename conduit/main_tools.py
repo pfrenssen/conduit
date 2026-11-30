@@ -7,6 +7,7 @@ from conduit.client.types import (
     ManiphestSearchAttachments,
     ManiphestSearchConstraints,
     ManiphestTaskTransactionComment,
+    ManiphestTaskTransactionCustomField,
     ManiphestTaskTransactionDescription,
     ManiphestTaskTransactionOwner,
     ManiphestTaskTransactionPriority,
@@ -22,6 +23,33 @@ from conduit.client.unified import PhabricatorClient
 
 
 from conduit.tools.handlers import handle_api_errors
+
+
+def _custom_field_transactions(
+    custom_fields: Optional[Dict[str, Any]],
+) -> List[ManiphestTaskTransactionCustomField]:
+    """Build maniphest.edit transactions for custom field values.
+
+    Args:
+        custom_fields: Mapping of field key to value, with keys as
+            maniphest.search returns them, e.g. {"custom.repository": "owner/repo"}.
+
+    Raises:
+        ValueError: If a key does not start with "custom.".
+    """
+    if not custom_fields:
+        return []
+
+    invalid_keys = [key for key in custom_fields if not key.startswith("custom.")]
+    if invalid_keys:
+        raise ValueError(
+            f"Custom field keys must start with 'custom.', got: {', '.join(invalid_keys)}"
+        )
+
+    return [
+        ManiphestTaskTransactionCustomField(type=key, value=value)
+        for key, value in custom_fields.items()
+    ]
 
 
 # Pagination Functions
@@ -271,7 +299,10 @@ def register_tools(  # noqa: C901
     @mcp.tool()
     @handle_api_errors
     def pha_task_create(
-        title: str, description: str = "", owner_phid: str = ""
+        title: str,
+        description: str = "",
+        owner_phid: str = "",
+        custom_fields: Optional[Dict[str, Any]] = None,
     ) -> dict:
         """
         Create a new Phabricator task.
@@ -280,17 +311,42 @@ def register_tools(  # noqa: C901
             title: Task title
             description: Task description
             owner_phid: PHID of the user to assign this task to
+            custom_fields: Custom field values, keyed by the field key as
+                pha_task_search_advanced returns it in "fields", e.g.
+                {"custom.repository": "owner/repo"}. For a select field, the
+                value is the option key.
 
         Returns:
             Created task information
         """
         client = get_client_func()
-        result = client.maniphest.create_task(
-            title=title,
-            description=description,
-            owner_phid=owner_phid,
-        )
-        return {"success": True, "task": result}
+
+        transactions = [ManiphestTaskTransactionTitle(type="title", value=title)]
+        if description:
+            transactions.append(
+                ManiphestTaskTransactionDescription(
+                    type="description", value=description
+                )
+            )
+        if owner_phid:
+            transactions.append(
+                ManiphestTaskTransactionOwner(type="owner", value=owner_phid)
+            )
+        transactions.extend(_custom_field_transactions(custom_fields))
+
+        created = client.maniphest.edit_task(transactions=transactions)
+        task_id = created["object"]["id"]
+        task_phid = created["object"]["phid"]
+
+        try:
+            task = client.maniphest.get_task(task_id)
+        except Exception as e:
+            return {
+                "success": False,
+                "error": f"Created task T{task_id} ({task_phid}), but reading it back failed: {e}",
+                "task": {"id": task_id, "phid": task_phid},
+            }
+        return {"success": True, "task": task}
 
     @mcp.tool()
     @handle_api_errors
@@ -320,6 +376,7 @@ def register_tools(  # noqa: C901
         projects_add: Optional[List[str]] = None,
         projects_remove: Optional[List[str]] = None,
         projects_set: Optional[List[str]] = None,
+        custom_fields: Optional[Dict[str, Any]] = None,
     ) -> dict:
         """
         Update the metadata of a Phabricator task.
@@ -334,6 +391,10 @@ def register_tools(  # noqa: C901
             projects_add: List of project PHIDs to add the task to.
             projects_remove: List of project PHIDs to remove the task from.
             projects_set: List of project PHIDs to set (overwrites current projects).
+            custom_fields: Custom field values to set, keyed by the field key as
+                pha_task_search_advanced returns it in "fields", e.g.
+                {"custom.repository": "owner/repo"}. For a select field, the
+                value is the option key.
 
         Returns:
             Success status.
@@ -381,6 +442,7 @@ def register_tools(  # noqa: C901
                     type="projects.set", value=projects_set
                 )
             )
+        transactions.extend(_custom_field_transactions(custom_fields))
 
         client.maniphest.edit_task(
             object_identifier=task_id,

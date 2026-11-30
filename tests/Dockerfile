@@ -112,6 +112,7 @@ RUN service mysql start && \
     ./bin/config set mysql.host localhost && \
     ./bin/config set mysql.user phorge && \
     ./bin/config set mysql.pass Passw0rd && \
+    ./bin/config set maniphest.custom-field-definitions '{"repository": {"name": "Repository", "type": "select", "options": {"example/repo-one": "example/repo-one", "example/repo-two": "example/repo-two"}}}' && \
     ./bin/storage upgrade --force && \
     service mysql stop
 

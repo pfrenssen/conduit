@@ -482,5 +482,128 @@ class TestTaskSearchAdvancedIncludeDescription(unittest.TestCase):
         self.assertEqual(result["results"]["data"], [])
 
 
+def _capture_tools(get_client_func):
+    """Register the MCP tools and return them by name, undecorated by FastMCP."""
+    captured_tools = {}
+
+    def fake_tool(*args, **kwargs):
+        def decorator(func):
+            captured_tools[func.__name__] = func
+            return func
+
+        return decorator
+
+    mock_mcp = Mock()
+    mock_mcp.tool = fake_tool
+    register_tools(mock_mcp, get_client_func)
+    return captured_tools
+
+
+class TestTaskCustomFields(unittest.TestCase):
+    """Integration tests for the custom_fields parameter of the task tools.
+
+    The test Phorge image defines a select field "custom.repository" with the
+    options "example/repo-one" and "example/repo-two" (tests/Dockerfile).
+    """
+
+    def setUp(self):
+        config = get_config()
+        self.client = PhabricatorClient(config.url, config.token)
+        self.tools = _capture_tools(lambda: self.client)
+
+    def _get_fields(self, task_id):
+        result = self.client.maniphest.search_tasks(constraints={"ids": [task_id]})
+        return result["data"][0]["fields"]
+
+    def test_create_with_custom_field(self):
+        """pha_task_create sets the custom field and returns the full task."""
+        result = self.tools["pha_task_create"](
+            title="Task with repository",
+            description="Created with a custom field",
+            custom_fields={"custom.repository": "example/repo-one"},
+        )
+
+        self.assertTrue(result["success"], result)
+        task = result["task"]
+        self.assertEqual(task["title"], "Task with repository")
+        self.assertEqual(task["description"], "Created with a custom field")
+        self.assertIn("uri", task)
+        self.assertEqual(
+            self._get_fields(int(task["id"]))["custom.repository"], "example/repo-one"
+        )
+
+    def test_create_without_custom_fields(self):
+        """pha_task_create still works with only a title and an owner."""
+        owner_phid = self.client.user.whoami()["phid"]
+        result = self.tools["pha_task_create"](title="Plain task", owner_phid=owner_phid)
+
+        self.assertTrue(result["success"], result)
+        self.assertEqual(result["task"]["title"], "Plain task")
+        self.assertEqual(result["task"]["ownerPHID"], owner_phid)
+        self.assertIsNone(
+            self._get_fields(int(result["task"]["id"])).get("custom.repository")
+        )
+
+    def test_update_custom_field(self):
+        """pha_task_update changes the custom field."""
+        created = self.tools["pha_task_create"](
+            title="Task to update",
+            custom_fields={"custom.repository": "example/repo-one"},
+        )
+        task_id = created["task"]["id"]
+
+        result = self.tools["pha_task_update"](
+            task_id=task_id,
+            custom_fields={"custom.repository": "example/repo-two"},
+        )
+
+        self.assertTrue(result["success"], result)
+        self.assertEqual(
+            self._get_fields(int(task_id))["custom.repository"], "example/repo-two"
+        )
+
+    def test_invalid_custom_field_key(self):
+        """A key without the "custom." prefix is rejected before any request."""
+        result = self.tools["pha_task_create"](
+            title="Task with invalid field",
+            custom_fields={"repository": "example/repo-one"},
+        )
+
+        self.assertFalse(result["success"])
+        self.assertEqual(result["error_code"], "VALIDATION_ERROR")
+        self.assertIn("repository", result["error"])
+
+
+class TestTaskCreateReadBackFailure(unittest.TestCase):
+    """Unit test for pha_task_create when reading the created task fails."""
+
+    def test_read_back_failure_returns_created_task_identifiers(self):
+        mock_client = Mock()
+        mock_client.maniphest.edit_task.return_value = {
+            "object": {"id": 42, "phid": "PHID-TASK-abc"},
+            "transactions": [],
+        }
+        mock_client.maniphest.get_task.side_effect = ConnectionError("timeout")
+        tools = _capture_tools(lambda: mock_client)
+
+        result = tools["pha_task_create"](
+            title="Task", custom_fields={"custom.repository": "example/repo-one"}
+        )
+
+        self.assertFalse(result["success"])
+        self.assertEqual(result["task"], {"id": 42, "phid": "PHID-TASK-abc"})
+        self.assertIn("T42", result["error"])
+        transactions = mock_client.maniphest.edit_task.call_args.kwargs[
+            "transactions"
+        ]
+        self.assertEqual(
+            transactions,
+            [
+                {"type": "title", "value": "Task"},
+                {"type": "custom.repository", "value": "example/repo-one"},
+            ],
+        )
+
+
 if __name__ == "__main__":
     unittest.main()

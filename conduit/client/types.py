@@ -650,6 +650,16 @@ class ManiphestTaskTransactionMFA(ManiphestTaskTransactionBase):
     value: bool
 
 
+class ManiphestTaskTransactionCustomField(ManiphestTaskTransactionBase):
+    """Set a custom field, e.g. type "custom.repository".
+
+    The type is the field key as maniphest.search returns it in "fields".
+    """
+
+    type: str
+    value: Any
+
+
 # Union type for all possible transaction types
 ManiphestTaskTransaction = Union[
     ManiphestTaskTransactionParent,
@@ -677,6 +687,7 @@ ManiphestTaskTransaction = Union[
     ManiphestTaskTransactionSubtype,
     ManiphestTaskTransactionComment,
     ManiphestTaskTransactionMFA,
+    ManiphestTaskTransactionCustomField,
 ]
 
 
