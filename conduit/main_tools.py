@@ -309,7 +309,9 @@ def register_tools(  # noqa: C901
 
         Args:
             title: Task title
-            description: Task description
+            description: Task description, in Remarkup, where each newline renders
+                as a line break: write each paragraph and each list item on one
+                line, and separate paragraphs with a blank line.
             owner_phid: PHID of the user to assign this task to
             custom_fields: Custom field values, keyed by the field key as
                 pha_task_search_advanced returns it in "fields", e.g.
@@ -384,7 +386,9 @@ def register_tools(  # noqa: C901
         Args:
             task_id: The ID, PHID of the task to update.
             title: The new title for the task.
-            description: The new description for the task.
+            description: The new description for the task, in Remarkup, where each
+                newline renders as a line break: write each paragraph and each
+                list item on one line, and separate paragraphs with a blank line.
             priority: The new priority for the task.
             status: The new status for the task.
             owner_phid: The PHID of the new owner for the task.
@@ -458,7 +462,9 @@ def register_tools(  # noqa: C901
 
         Args:
             task_id: The ID, PHID of the task to add the comment to.
-            comment: The content of the comment.
+            comment: The content of the comment, in Remarkup, where each newline
+                renders as a line break: write each paragraph and each list item
+                on one line, and separate paragraphs with a blank line.
 
         Returns:
             Success status.
@@ -811,7 +817,9 @@ def register_tools(  # noqa: C901
         Args:
             name: Repository name
             vcs_type: Version control system type ("git", "hg", "svn")
-            description: Repository description
+            description: Repository description, in Remarkup, where each newline
+                renders as a line break: write each paragraph and each list item
+                on one line, and separate paragraphs with a blank line.
             callsign: Optional repository callsign
 
         Returns:
@@ -1127,8 +1135,11 @@ def register_tools(  # noqa: C901
         Args:
             diff_id: PHID of the diff to review (use pha_diff_create_from_content to create a diff first)
             title: Review title
-            summary: Detailed description of the changes
-            test_plan: How the changes were tested
+            summary: Detailed description of the changes, in Remarkup, where each
+                newline renders as a line break: write each paragraph and each
+                list item on one line, and separate paragraphs with a blank line.
+            test_plan: How the changes were tested, in Remarkup, formatted like
+                summary
             reviewers: List of reviewer usernames or PHIDs
 
         Returns:
@@ -1254,7 +1265,9 @@ def register_tools(  # noqa: C901
 
         Args:
             revision_id: Revision ID (e.g., "D123") or PHID
-            comment: Comment text
+            comment: Comment text, in Remarkup, where each newline renders as a
+                line break: write each paragraph and each list item on one line,
+                and separate paragraphs with a blank line.
             action: Review action ("comment", "accept", "reject", "request-changes")
 
         Returns:
@@ -1294,9 +1307,13 @@ def register_tools(  # noqa: C901
             revision_id: Revision ID (e.g., "D123") or PHID
             new_diff_id: New diff PHID to update the review with
             title: New title (optional)
-            summary: New summary (optional)
-            test_plan: New test plan (optional)
-            comment: Comment explaining the update
+            summary: New summary (optional), in Remarkup, where each newline
+                renders as a line break: write each paragraph and each list item
+                on one line, and separate paragraphs with a blank line.
+            test_plan: New test plan (optional), in Remarkup, formatted like
+                summary
+            comment: Comment explaining the update, in Remarkup, formatted like
+                summary
 
         Returns:
             Updated revision information
@@ -1497,7 +1514,9 @@ def register_tools(  # noqa: C901
 
         Args:
             name: Project name (required)
-            description: Project description
+            description: Project description, in Remarkup, where each newline
+                renders as a line break: write each paragraph and each list item
+                on one line, and separate paragraphs with a blank line.
             icon: Project icon (e.g., "fa-briefcase", "fa-users")
             color: Project color (e.g., "red", "blue", "green")
 
@@ -1600,7 +1619,9 @@ def register_tools(  # noqa: C901
         Args:
             project_phid: Project PHID to update
             name: New project name
-            description: New project description
+            description: New project description, in Remarkup, where each newline
+                renders as a line break: write each paragraph and each list item
+                on one line, and separate paragraphs with a blank line.
             icon: New project icon
             color: New project color
 
