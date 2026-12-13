@@ -1,4 +1,3 @@
-from functools import wraps
 from typing import Any, Callable, Dict, List, Literal, Optional
 
 from fastmcp import FastMCP
@@ -20,9 +19,9 @@ from conduit.client.types import (
     UserSearchConstraints,
 )
 from conduit.client.unified import PhabricatorClient
-
-
 from conduit.tools.handlers import handle_api_errors
+from conduit.tools.optimization import optimize_token_usage
+from conduit.tools.pagination import _add_pagination_metadata
 
 
 def _custom_field_transactions(
@@ -50,118 +49,6 @@ def _custom_field_transactions(
         ManiphestTaskTransactionCustomField(type=key, value=value)
         for key, value in custom_fields.items()
     ]
-
-
-# Pagination Functions
-
-
-def _apply_smart_pagination(data: List[Any], limit: int = None) -> dict:
-    """
-    Apply smart pagination to data.
-
-    Args:
-        data: List of data items
-        limit: Maximum number of items to return (optional)
-
-    Returns:
-        Paginated response with metadata
-    """
-    if limit is None:
-        limit = 100  # Default limit
-
-    # Apply limit if data is larger than limit
-    if len(data) > limit:
-        paginated_data = data[:limit]
-        has_more = True
-        total_count = len(data)
-        suggestion = f"Use pagination to retrieve remaining {total_count - limit} items"
-    else:
-        paginated_data = data
-        has_more = False
-        total_count = len(data)
-        suggestion = None
-
-    return {
-        "data": paginated_data,
-        "pagination": {
-            "total": total_count,
-            "returned": len(paginated_data),
-            "has_more": has_more,
-        },
-        "suggestion": suggestion,
-    }
-
-
-def optimize_token_usage(func: Callable) -> Callable:
-    """
-    Decorator to apply smart limits and truncation to search results.
-    """
-
-    @wraps(func)
-    def wrapper(*args, **kwargs):
-        result = func(*args, **kwargs)
-
-        # Apply smart limits to search results
-        if isinstance(result, dict) and "data" in result:
-            # Check if this is a search result that needs limits
-            data = result["data"]
-            if isinstance(data, list) and len(data) > 50:
-                # Apply smart pagination
-                optimized_result = _apply_smart_pagination(
-                    data, kwargs.get("limit", 100)
-                )
-                result.update(optimized_result)
-
-        return result
-
-    return wrapper
-
-
-def _truncate_text_response(text: str, max_length: int = 2000) -> dict:
-    """
-    Truncate long text responses with helpful guidance.
-
-    Args:
-        text: The text to truncate
-        max_length: Maximum allowed length
-
-    Returns:
-        Truncated response with guidance
-    """
-    if len(text) <= max_length:
-        return {"content": text, "truncated": False}
-
-    truncated_text = text[:max_length]
-    remaining_length = len(text) - max_length
-
-    return {
-        "content": truncated_text,
-        "truncated": True,
-        "original_length": len(text),
-        "remaining_length": remaining_length,
-        "suggestion": f"Content was truncated. {remaining_length} characters remaining. Use specific search parameters to reduce results.",
-    }
-
-
-def _add_pagination_metadata(result: dict, cursor: dict = None) -> dict:
-    """
-    Add pagination metadata to search results.
-
-    Args:
-        result: Original search result
-        cursor: Pagination cursor from API
-
-    Returns:
-        Result with enhanced pagination metadata
-    """
-    if cursor:
-        result["pagination"] = {
-            "cursor": cursor,
-            "has_more": cursor.get("after") is not None,
-            "limit": cursor.get("limit", 100),
-        }
-
-    return result
 
 
 def register_tools(  # noqa: C901

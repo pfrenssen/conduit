@@ -192,7 +192,7 @@ client.maniphest.edit_task(task_id, transactions)
 - **Utilities**: Shared functionality in `src/utils/` (errors, validation, parameters)
 - **Tools**: MCP tool definitions in `src/main_tools.py`
 - **Tests**: Mirror source structure in `src/client/tests/`
-- **Specialized Tool Modules**: Advanced tools in `src/tools/` (diffusion_tools.py, handlers.py, optimization.py)
+- **Tool Helpers**: Error handling and token optimization for the tools in `conduit/tools/` (handlers.py, optimization.py, pagination.py)
 
 ## Common Pitfalls
 
