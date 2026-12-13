@@ -209,35 +209,27 @@ client.maniphest.edit_task(task_id, transactions)
 
 ## FastMCP Debugging Guide
 
-### List MCP Tools
+### Inspect the Tools an Agent Sees
+Registering the tools needs no Phorge instance. Run with `venv/bin/python`:
 ```python
 import asyncio
 from fastmcp import FastMCP
+from conduit.main_tools import register_tools
 
-async def list_tools():
-    mcp = FastMCP('test')
-    # Register tools first
-    register_tools(mcp, get_client_func)
-    
-    tools = await mcp.get_tools()
-    print(f"Total tools: {len(tools)}")
-    print("Tool names:", list(tools.keys()))
+async def main():
+    mcp = FastMCP("test")
+    register_tools(mcp, lambda: None)
+    tools = await mcp.list_tools()  # a list of Tool objects
+    print(len(tools), [t.name for t in tools])
+    tool = next(t for t in tools if t.name == "pha_task_create")
+    print(tool.description)  # the docstring text before "Args:"
+    print(tool.parameters)   # JSON schema with per-parameter descriptions
 
-asyncio.run(list_tools())
-```
-
-### Debug Tool Registration
-```python
-# Check specific tool
-tools = await mcp.get_tools()
-if 'pha_project_search' in tools:
-    tool = tools['pha_project_search']
-    print(f"Tool: {tool.name}")
-    print(f"Description: {tool.description}")
+asyncio.run(main())
 ```
 
 ### FastMCP Key Points
-- `mcp.get_tools()` returns dict with tool names as keys
+- FastMCP turns each `Args:` entry of a tool docstring into the `description` of that parameter in the input schema; the tool description is the docstring text before `Args:`, and the `Returns:` section is dropped
 - Tools must be defined inside `register_tools()` function
 - Use `@mcp.tool()` decorator to expose functions
 - Error handling with `@handle_api_errors` decorator
