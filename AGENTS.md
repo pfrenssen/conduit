@@ -9,9 +9,9 @@ This repository (pfrenssen/conduit) is maintained as an independent fork of cort
 Conduit is a Model Context Protocol (MCP) server that provides seamless integration with Phabricator and Phorge APIs through a modular client pattern with unified entry points.
 
 ### Core Architecture
-- **Main Server** (`src/conduit.py`): FastMCP-based server with dual transport modes (stdio/HTTP-SSE)
-- **Unified Client** (`src/client/unified.py`): Enhanced client with caching, retries, and token optimization
-- **Modular Clients** (`src/client/*.py`): Specialized clients for different Phabricator APIs
+- **Main Server** (`conduit/conduit.py`): FastMCP-based server with dual transport modes (stdio/HTTP-SSE)
+- **Unified Client** (`conduit/client/unified.py`): Enhanced client with caching, retries, and token optimization
+- **Modular Clients** (`conduit/client/*.py`): Specialized clients for different Phabricator APIs
 
 ### Supported APIs
 - **Maniphest**: Task management (search, create, edit tasks, get transaction history)
@@ -188,10 +188,10 @@ client.maniphest.edit_task(task_id, transactions)
 ## File Structure Guidelines
 
 - **Client Modules**: One per Phabricator API (maniphest.py, differential.py, etc.)
-- **Type Definitions**: Centralized in `src/client/types.py`
-- **Utilities**: Shared functionality in `src/utils/` (errors, validation, parameters)
-- **Tools**: MCP tool definitions in `src/main_tools.py`
-- **Tests**: Mirror source structure in `src/client/tests/`
+- **Type Definitions**: Centralized in `conduit/client/types.py`
+- **Utilities**: Shared functionality in `conduit/utils/` (errors, validation, parameters)
+- **Tools**: MCP tool definitions in `conduit/main_tools.py`
+- **Tests**: Mirror source structure in `conduit/client/tests/`
 - **Tool Helpers**: Error handling and token optimization for the tools in `conduit/tools/` (handlers.py, optimization.py, pagination.py)
 
 ## Common Pitfalls
