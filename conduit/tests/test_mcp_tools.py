@@ -535,7 +535,9 @@ class TestTaskCustomFields(unittest.TestCase):
     def test_create_without_custom_fields(self):
         """pha_task_create still works with only a title and an owner."""
         owner_phid = self.client.user.whoami()["phid"]
-        result = self.tools["pha_task_create"](title="Plain task", owner_phid=owner_phid)
+        result = self.tools["pha_task_create"](
+            title="Plain task", owner_phid=owner_phid
+        )
 
         self.assertTrue(result["success"], result)
         self.assertEqual(result["task"]["title"], "Plain task")
@@ -593,9 +595,7 @@ class TestTaskCreateReadBackFailure(unittest.TestCase):
         self.assertFalse(result["success"])
         self.assertEqual(result["task"], {"id": 42, "phid": "PHID-TASK-abc"})
         self.assertIn("T42", result["error"])
-        transactions = mock_client.maniphest.edit_task.call_args.kwargs[
-            "transactions"
-        ]
+        transactions = mock_client.maniphest.edit_task.call_args.kwargs["transactions"]
         self.assertEqual(
             transactions,
             [
