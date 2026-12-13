@@ -1,7 +1,7 @@
 import json
 import urllib.parse
 from abc import ABC
-from typing import Any, Dict, Optional
+from typing import Any
 
 import httpx
 
@@ -10,7 +10,7 @@ from conduit.utils import PhabricatorAPIError
 
 class BasePhabricatorClient(ABC):
     def __init__(
-        self, api_url: str, api_token: str, http_client: Optional[httpx.Client] = None
+        self, api_url: str, api_token: str, http_client: httpx.Client | None = None
     ):
         """
         Initialize the base Phabricator client.
@@ -37,8 +37,8 @@ class BasePhabricatorClient(ABC):
             self.client = http_client
 
     def _make_request(
-        self, method: str, params: Dict[str, Any] = None
-    ) -> Dict[str, Any]:
+        self, method: str, params: dict[str, Any] | None = None
+    ) -> dict[str, Any]:
         """
         Make a request to the Phabricator API.
 
@@ -76,9 +76,9 @@ class BasePhabricatorClient(ABC):
             return data.get("result", {})
 
         except httpx.HTTPError as e:
-            raise PhabricatorAPIError(f"Network error: {str(e)}")
+            raise PhabricatorAPIError(f"Network error: {e!s}")
         except json.JSONDecodeError as e:
-            raise PhabricatorAPIError(f"Invalid JSON response: {str(e)}")
+            raise PhabricatorAPIError(f"Invalid JSON response: {e!s}")
 
     def close(self):
         """Close the HTTP client if we own it."""

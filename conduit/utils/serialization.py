@@ -1,8 +1,8 @@
 import json
-from typing import Any, Dict, List
+from typing import Any
 
 
-def serialize_json_params(params: Dict[str, Any]) -> Dict[str, Any]:
+def serialize_json_params(params: dict[str, Any]) -> dict[str, Any]:
     """
     Serialize list fields in parameters to JSON strings.
 
@@ -24,7 +24,7 @@ def serialize_json_params(params: Dict[str, Any]) -> Dict[str, Any]:
     return serialized_params
 
 
-def serialize_list_field(value: List[Any]) -> str:
+def serialize_list_field(value: list[Any]) -> str:
     """
     Serialize a list field to JSON string.
 
@@ -37,7 +37,7 @@ def serialize_list_field(value: List[Any]) -> str:
     return json.dumps(value)
 
 
-def serialize_dict_field(value: Dict[str, Any]) -> str:
+def serialize_dict_field(value: dict[str, Any]) -> str:
     """
     Serialize a dictionary field to JSON string.
 
@@ -66,7 +66,7 @@ def safe_serialize(value: Any) -> str:
     try:
         return json.dumps(value)
     except (TypeError, ValueError) as e:
-        raise ValueError(f"Cannot serialize value: {str(e)}")
+        raise ValueError(f"Cannot serialize value: {e!s}")
 
 
 def deserialize_json_field(json_str: str) -> Any:
@@ -85,7 +85,7 @@ def deserialize_json_field(json_str: str) -> Any:
     try:
         return json.loads(json_str)
     except json.JSONDecodeError as e:
-        raise ValueError(f"Invalid JSON field: {str(e)}")
+        raise ValueError(f"Invalid JSON field: {e!s}")
 
 
 def is_json_serializable(value: Any) -> bool:

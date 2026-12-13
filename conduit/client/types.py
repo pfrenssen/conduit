@@ -1,7 +1,9 @@
 import inspect
+import types
 import typing
+from collections.abc import Callable
 from functools import wraps
-from typing import Any, Callable, Dict, List, Literal, Optional, TypedDict, Union
+from typing import Any, Literal, TypedDict, Union
 
 PHID = str
 PolicyID = str
@@ -71,14 +73,12 @@ def _is_valid_type(value: Any, expected_type: Any) -> bool:
         return True
 
     # Handle regular types
-    if not hasattr(expected_type, "__origin__"):
+    origin = typing.get_origin(expected_type)
+    if origin is None:
         return isinstance(value, expected_type)
 
-    # Handle generic types
-    origin = expected_type.__origin__
-
-    # Handle Union types
-    if origin is Union:
+    # Handle Union types, both Union[X, Y] and X | Y
+    if origin in (Union, types.UnionType):
         return _handle_union_type(value, expected_type)
 
     # Handle List types
@@ -178,8 +178,8 @@ def _get_typeddict_fields(expected_type: Any) -> tuple[set, set]:
     optional_fields = set()
 
     for field_name, field_type in expected_type.__annotations__.items():
-        if hasattr(field_type, "__origin__") and field_type.__origin__ is Union:
-            # Check if it's Optional (Union[T, NoneType])
+        if typing.get_origin(field_type) in (Union, types.UnionType):
+            # Check if it's Optional (T | None)
             if type(None) in field_type.__args__:
                 optional_fields.add(field_name)
             else:
@@ -190,7 +190,7 @@ def _get_typeddict_fields(expected_type: Any) -> tuple[set, set]:
     return required_fields, optional_fields
 
 
-def get_type_hints(obj: Any) -> Dict[str, Any]:
+def get_type_hints(obj: Any) -> dict[str, Any]:
     """
     Get type hints for an object, handling compatibility issues.
 
@@ -208,7 +208,7 @@ def get_type_hints(obj: Any) -> Dict[str, Any]:
 
 
 def validate_search_constraints(
-    constraints: Dict[str, Any], constraint_type: str
+    constraints: dict[str, Any], constraint_type: str
 ) -> bool:
     """
     Validate search constraints for different entity types.
@@ -223,10 +223,12 @@ def validate_search_constraints(
     constraint_schemas = {
         "user": {
             "ids": lambda x: isinstance(x, list) and all(isinstance(i, int) for i in x),
-            "phids": lambda x: isinstance(x, list)
-            and all(isinstance(i, str) for i in x),
-            "usernames": lambda x: isinstance(x, list)
-            and all(isinstance(i, str) for i in x),
+            "phids": lambda x: (
+                isinstance(x, list) and all(isinstance(i, str) for i in x)
+            ),
+            "usernames": lambda x: (
+                isinstance(x, list) and all(isinstance(i, str) for i in x)
+            ),
             "nameLike": lambda x: isinstance(x, str),
             "isAdmin": lambda x: isinstance(x, bool),
             "isDisabled": lambda x: isinstance(x, bool),
@@ -237,20 +239,27 @@ def validate_search_constraints(
         },
         "task": {
             "ids": lambda x: isinstance(x, list) and all(isinstance(i, int) for i in x),
-            "phids": lambda x: isinstance(x, list)
-            and all(isinstance(i, str) for i in x),
-            "assigned": lambda x: isinstance(x, list)
-            and all(isinstance(i, str) for i in x),
-            "authorPHIDs": lambda x: isinstance(x, list)
-            and all(isinstance(i, str) for i in x),
-            "statuses": lambda x: isinstance(x, list)
-            and all(isinstance(i, str) for i in x),
-            "priorities": lambda x: isinstance(x, list)
-            and all(isinstance(i, int) for i in x),
-            "projects": lambda x: isinstance(x, list)
-            and all(isinstance(i, str) for i in x),
-            "subscribers": lambda x: isinstance(x, list)
-            and all(isinstance(i, str) for i in x),
+            "phids": lambda x: (
+                isinstance(x, list) and all(isinstance(i, str) for i in x)
+            ),
+            "assigned": lambda x: (
+                isinstance(x, list) and all(isinstance(i, str) for i in x)
+            ),
+            "authorPHIDs": lambda x: (
+                isinstance(x, list) and all(isinstance(i, str) for i in x)
+            ),
+            "statuses": lambda x: (
+                isinstance(x, list) and all(isinstance(i, str) for i in x)
+            ),
+            "priorities": lambda x: (
+                isinstance(x, list) and all(isinstance(i, int) for i in x)
+            ),
+            "projects": lambda x: (
+                isinstance(x, list) and all(isinstance(i, str) for i in x)
+            ),
+            "subscribers": lambda x: (
+                isinstance(x, list) and all(isinstance(i, str) for i in x)
+            ),
             "createdStart": lambda x: isinstance(x, int),
             "createdEnd": lambda x: isinstance(x, int),
             "modifiedStart": lambda x: isinstance(x, int),
@@ -259,19 +268,24 @@ def validate_search_constraints(
             "hasParents": lambda x: isinstance(x, bool),
             "hasSubtasks": lambda x: isinstance(x, bool),
             "withUnassigned": lambda x: isinstance(x, bool),
-            "ownerPHIDs": lambda x: isinstance(x, list)
-            and all(isinstance(i, str) for i in x),
-            "spacePHIDs": lambda x: isinstance(x, list)
-            and all(isinstance(i, str) for i in x),
+            "ownerPHIDs": lambda x: (
+                isinstance(x, list) and all(isinstance(i, str) for i in x)
+            ),
+            "spacePHIDs": lambda x: (
+                isinstance(x, list) and all(isinstance(i, str) for i in x)
+            ),
         },
         "repository": {
             "ids": lambda x: isinstance(x, list) and all(isinstance(i, int) for i in x),
-            "phids": lambda x: isinstance(x, list)
-            and all(isinstance(i, str) for i in x),
-            "names": lambda x: isinstance(x, list)
-            and all(isinstance(i, str) for i in x),
-            "callsigns": lambda x: isinstance(x, list)
-            and all(isinstance(i, str) for i in x),
+            "phids": lambda x: (
+                isinstance(x, list) and all(isinstance(i, str) for i in x)
+            ),
+            "names": lambda x: (
+                isinstance(x, list) and all(isinstance(i, str) for i in x)
+            ),
+            "callsigns": lambda x: (
+                isinstance(x, list) and all(isinstance(i, str) for i in x)
+            ),
             "vcs": lambda x: isinstance(x, str) and x in ["git", "hg", "svn"],
             "status": lambda x: isinstance(x, str) and x in ["active", "inactive"],
         },
@@ -293,7 +307,7 @@ def validate_search_constraints(
     return True
 
 
-def validate_api_response(response: Dict[str, Any], expected_structure: str) -> bool:
+def validate_api_response(response: dict[str, Any], expected_structure: str) -> bool:
     """
     Validate API response structure.
 
@@ -344,7 +358,7 @@ def validate_api_response(response: Dict[str, Any], expected_structure: str) -> 
     return True
 
 
-def check_type_compatibility() -> Dict[str, Any]:
+def check_type_compatibility() -> dict[str, Any]:
     """
     Check type compatibility across the codebase.
 
@@ -401,8 +415,8 @@ class ManiphestTaskInfo(TypedDict):
     id: int
     phid: PHID
     authorPHID: PHID
-    ownerPHID: Optional[PHID]
-    ccPHIDs: List[PHID]
+    ownerPHID: PHID | None
+    ccPHIDs: list[PHID]
     status: str
     statusName: str
     isClosed: bool
@@ -410,15 +424,15 @@ class ManiphestTaskInfo(TypedDict):
     priorityColor: str
     title: str
     description: str
-    projectPHIDs: List[PHID]
+    projectPHIDs: list[PHID]
     uri: str
-    auxiliary: List[Any]
+    auxiliary: list[Any]
     objectName: str
     dateCreated: int  # Unix timestamp
     dateModified: int  # Unix timestamp
-    dependsOnTaskPHIDs: List[PHID]
-    points: Optional[float]
-    attached: List[Dict[str, Any]]  # File attachments
+    dependsOnTaskPHIDs: list[PHID]
+    points: float | None
+    attached: list[dict[str, Any]]  # File attachments
 
 
 class UserInfo(TypedDict):
@@ -429,7 +443,7 @@ class UserInfo(TypedDict):
     realName: str
     image: str
     uri: str
-    roles: List[str]
+    roles: list[str]
     primaryEmail: str
     dateCreated: int  # Unix timestamp
     dateModified: int  # Unix timestamp
@@ -437,16 +451,16 @@ class UserInfo(TypedDict):
     isBot: bool
     isAdmin: bool
     mfaEnabled: bool
-    policies: Dict[str, str]  # policy_name -> policy_value
+    policies: dict[str, str]  # policy_name -> policy_value
 
 
 # Search-related types for user.search
 class UserSearchConstraints(TypedDict, total=False):
     """Constraints for user.search API"""
 
-    ids: List[int]
-    phids: List[PHID]
-    usernames: List[str]
+    ids: list[int]
+    phids: list[PHID]
+    usernames: list[str]
     nameLike: str
     isAdmin: bool
     isDisabled: bool
@@ -469,9 +483,9 @@ class UserSearchCursor(TypedDict, total=False):
     """Cursor information for paging through search results"""
 
     limit: int
-    after: Optional[str]
-    before: Optional[str]
-    order: Optional[str]
+    after: str | None
+    before: str | None
+    order: str | None
 
 
 class UserSearchFields(TypedDict, total=False):
@@ -479,7 +493,7 @@ class UserSearchFields(TypedDict, total=False):
 
     username: str
     realName: str
-    roles: List[str]
+    roles: list[str]
     dateCreated: int
     dateModified: int
     policy: dict  # map of capabilities to policies
@@ -498,13 +512,13 @@ class UserSearchResult(TypedDict):
     type: Literal["USER"]
     phid: PHID
     fields: UserSearchFields
-    attachments: Optional[UserSearchAttachmentData]
+    attachments: UserSearchAttachmentData | None
 
 
 class UserSearchResults(TypedDict):
     """Complete user search results structure"""
 
-    data: List[UserSearchResult]
+    data: list[UserSearchResult]
     cursor: UserSearchCursor
     query: dict
     maps: dict
@@ -528,7 +542,7 @@ class ManiphestTaskColumnPosition(TypedDict, total=False):
 
 class ManiphestTaskTransactionColumn(ManiphestTaskTransactionBase):
     type: Literal["column"]
-    value: Union[PHID, List[PHID], List[ManiphestTaskColumnPosition]]
+    value: PHID | list[PHID] | list[ManiphestTaskColumnPosition]
 
 
 class ManiphestTaskTransactionSpace(ManiphestTaskTransactionBase):
@@ -543,7 +557,7 @@ class ManiphestTaskTransactionTitle(ManiphestTaskTransactionBase):
 
 class ManiphestTaskTransactionOwner(ManiphestTaskTransactionBase):
     type: Literal["owner"]
-    value: Union[PHID, None]
+    value: PHID | None
 
 
 class ManiphestTaskTransactionStatus(ManiphestTaskTransactionBase):
@@ -563,32 +577,32 @@ class ManiphestTaskTransactionDescription(ManiphestTaskTransactionBase):
 
 class ManiphestTaskTransactionParentsAdd(ManiphestTaskTransactionBase):
     type: Literal["parents.add"]
-    value: List[PHID]
+    value: list[PHID]
 
 
 class ManiphestTaskTransactionParentsRemove(ManiphestTaskTransactionBase):
     type: Literal["parents.remove"]
-    value: List[PHID]
+    value: list[PHID]
 
 
 class ManiphestTaskTransactionParentsSet(ManiphestTaskTransactionBase):
     type: Literal["parents.set"]
-    value: List[PHID]
+    value: list[PHID]
 
 
 class ManiphestTaskTransactionSubtasksAdd(ManiphestTaskTransactionBase):
     type: Literal["subtasks.add"]
-    value: List[PHID]
+    value: list[PHID]
 
 
 class ManiphestTaskTransactionSubtasksRemove(ManiphestTaskTransactionBase):
     type: Literal["subtasks.remove"]
-    value: List[PHID]
+    value: list[PHID]
 
 
 class ManiphestTaskTransactionSubtasksSet(ManiphestTaskTransactionBase):
     type: Literal["subtasks.set"]
-    value: List[PHID]
+    value: list[PHID]
 
 
 class ManiphestTaskTransactionView(ManiphestTaskTransactionBase):
@@ -607,32 +621,32 @@ class ManiphestTaskTransactionEdit(ManiphestTaskTransactionBase):
 
 class ManiphestTaskTransactionProjectsAdd(ManiphestTaskTransactionBase):
     type: Literal["projects.add"]
-    value: List[PHID]
+    value: list[PHID]
 
 
 class ManiphestTaskTransactionProjectsRemove(ManiphestTaskTransactionBase):
     type: Literal["projects.remove"]
-    value: List[PHID]
+    value: list[PHID]
 
 
 class ManiphestTaskTransactionProjectsSet(ManiphestTaskTransactionBase):
     type: Literal["projects.set"]
-    value: List[PHID]
+    value: list[PHID]
 
 
 class ManiphestTaskTransactionSubscribersAdd(ManiphestTaskTransactionBase):
     type: Literal["subscribers.add"]
-    value: List[PHID]
+    value: list[PHID]
 
 
 class ManiphestTaskTransactionSubscribersRemove(ManiphestTaskTransactionBase):
     type: Literal["subscribers.remove"]
-    value: List[PHID]
+    value: list[PHID]
 
 
 class ManiphestTaskTransactionSubscribersSet(ManiphestTaskTransactionBase):
     type: Literal["subscribers.set"]
-    value: List[PHID]
+    value: list[PHID]
 
 
 class ManiphestTaskTransactionSubtype(ManiphestTaskTransactionBase):
@@ -661,62 +675,62 @@ class ManiphestTaskTransactionCustomField(ManiphestTaskTransactionBase):
 
 
 # Union type for all possible transaction types
-ManiphestTaskTransaction = Union[
-    ManiphestTaskTransactionParent,
-    ManiphestTaskTransactionColumn,
-    ManiphestTaskTransactionSpace,
-    ManiphestTaskTransactionTitle,
-    ManiphestTaskTransactionOwner,
-    ManiphestTaskTransactionStatus,
-    ManiphestTaskTransactionPriority,
-    ManiphestTaskTransactionDescription,
-    ManiphestTaskTransactionParentsAdd,
-    ManiphestTaskTransactionParentsRemove,
-    ManiphestTaskTransactionParentsSet,
-    ManiphestTaskTransactionSubtasksAdd,
-    ManiphestTaskTransactionSubtasksRemove,
-    ManiphestTaskTransactionSubtasksSet,
-    ManiphestTaskTransactionView,
-    ManiphestTaskTransactionEdit,
-    ManiphestTaskTransactionProjectsAdd,
-    ManiphestTaskTransactionProjectsRemove,
-    ManiphestTaskTransactionProjectsSet,
-    ManiphestTaskTransactionSubscribersAdd,
-    ManiphestTaskTransactionSubscribersRemove,
-    ManiphestTaskTransactionSubscribersSet,
-    ManiphestTaskTransactionSubtype,
-    ManiphestTaskTransactionComment,
-    ManiphestTaskTransactionMFA,
-    ManiphestTaskTransactionCustomField,
-]
+ManiphestTaskTransaction = (
+    ManiphestTaskTransactionParent
+    | ManiphestTaskTransactionColumn
+    | ManiphestTaskTransactionSpace
+    | ManiphestTaskTransactionTitle
+    | ManiphestTaskTransactionOwner
+    | ManiphestTaskTransactionStatus
+    | ManiphestTaskTransactionPriority
+    | ManiphestTaskTransactionDescription
+    | ManiphestTaskTransactionParentsAdd
+    | ManiphestTaskTransactionParentsRemove
+    | ManiphestTaskTransactionParentsSet
+    | ManiphestTaskTransactionSubtasksAdd
+    | ManiphestTaskTransactionSubtasksRemove
+    | ManiphestTaskTransactionSubtasksSet
+    | ManiphestTaskTransactionView
+    | ManiphestTaskTransactionEdit
+    | ManiphestTaskTransactionProjectsAdd
+    | ManiphestTaskTransactionProjectsRemove
+    | ManiphestTaskTransactionProjectsSet
+    | ManiphestTaskTransactionSubscribersAdd
+    | ManiphestTaskTransactionSubscribersRemove
+    | ManiphestTaskTransactionSubscribersSet
+    | ManiphestTaskTransactionSubtype
+    | ManiphestTaskTransactionComment
+    | ManiphestTaskTransactionMFA
+    | ManiphestTaskTransactionCustomField
+)
 
 
 # Search-related types for maniphest.search
 class ManiphestSearchConstraints(TypedDict, total=False):
     """Constraints for maniphest.search API"""
 
-    ids: List[int]
-    phids: List[PHID]
-    assigned: List[str]  # usernames or PHIDs
-    authorPHIDs: List[PHID]
-    statuses: List[str]
-    priorities: List[int]
-    subtypes: List[str]
-    columnPHIDs: List[PHID]
+    ids: list[int]
+    phids: list[PHID]
+    assigned: list[str]  # usernames or PHIDs
+    authorPHIDs: list[PHID]
+    statuses: list[str]
+    priorities: list[int]
+    subtypes: list[str]
+    columnPHIDs: list[PHID]
     hasParents: bool
     hasSubtasks: bool
-    parentIDs: List[int]
-    subtaskIDs: List[int]
+    parentIDs: list[int]
+    subtaskIDs: list[int]
     createdStart: int  # epoch timestamp
     createdEnd: int  # epoch timestamp
     modifiedStart: int  # epoch timestamp
     modifiedEnd: int  # epoch timestamp
     closedStart: int  # epoch timestamp
     closedEnd: int  # epoch timestamp
-    closerPHIDs: List[PHID]
+    closerPHIDs: list[PHID]
     query: str  # fulltext search
-    subscribers: List[str]  # usernames or PHIDs
-    projects: List[str]  # project names or PHIDs
+    subscribers: list[str]  # usernames or PHIDs
+    projects: list[str]  # project names or PHIDs
 
 
 class ManiphestSearchAttachments(TypedDict, total=False):
@@ -731,9 +745,9 @@ class ManiphestSearchCursor(TypedDict, total=False):
     """Cursor information for paging through search results"""
 
     limit: int
-    after: Optional[str]
-    before: Optional[str]
-    order: Optional[str]
+    after: str | None
+    before: str | None
+    order: str | None
 
 
 class ManiphestTaskSearchFields(TypedDict, total=False):
@@ -742,16 +756,16 @@ class ManiphestTaskSearchFields(TypedDict, total=False):
     name: str  # This is the task title
     description: dict  # Structure: {"raw": "description text"}
     authorPHID: PHID
-    ownerPHID: Optional[PHID]
+    ownerPHID: PHID | None
     status: dict  # Structure: {"value": "open", "name": "Open", "color": null}
     priority: (
         dict  # Structure: {"value": 90, "name": "Needs Triage", "color": "violet"}
     )
-    points: Optional[float]
+    points: float | None
     subtype: str
-    closerPHID: Optional[PHID]
-    dateClosed: Optional[int]
-    spacePHID: Optional[PHID]
+    closerPHID: PHID | None
+    dateClosed: int | None
+    spacePHID: PHID | None
     dateCreated: int
     dateModified: int
     policy: dict  # map of capabilities to policies
@@ -772,13 +786,13 @@ class ManiphestTaskSearchResult(TypedDict):
     type: Literal["TASK"]
     phid: PHID
     fields: ManiphestTaskSearchFields
-    attachments: Optional[ManiphestTaskSearchAttachmentData]
+    attachments: ManiphestTaskSearchAttachmentData | None
 
 
 class ManiphestSearchResults(TypedDict):
     """Complete search results structure"""
 
-    data: List[ManiphestTaskSearchResult]
+    data: list[ManiphestTaskSearchResult]
     cursor: ManiphestSearchCursor
     query: dict
     maps: dict
@@ -788,15 +802,15 @@ class ManiphestSearchResults(TypedDict):
 class APIResponse(TypedDict):
     """Standard API response structure."""
 
-    result: Dict[str, Any]
-    error_info: Optional[Dict[str, Any]]
-    cursor: Optional[Dict[str, Any]]
+    result: dict[str, Any]
+    error_info: dict[str, Any] | None
+    cursor: dict[str, Any] | None
 
 
 class SuccessResponse(APIResponse):
     """Successful API response."""
 
-    result: Dict[str, Any]
+    result: dict[str, Any]
     error_info: None
 
 
@@ -804,6 +818,6 @@ class ErrorResponse(APIResponse):
     """Error API response."""
 
     result: None
-    error_info: Dict[str, Any]
+    error_info: dict[str, Any]
     error_code: str
     error_message: str

@@ -1,4 +1,5 @@
-from typing import Any, Callable, Dict, Optional, TypeVar
+from collections.abc import Callable
+from typing import TYPE_CHECKING, Any, TypeVar
 
 from conduit.client.types import (
     validate_api_response,
@@ -7,8 +8,6 @@ from conduit.client.types import (
 )
 
 # Import for type checking only to avoid circular imports
-from typing import TYPE_CHECKING
-
 if TYPE_CHECKING:
     from conduit.client.base import BasePhabricatorClient
 
@@ -50,13 +49,7 @@ class TypeSafetyManager:
 
         try:
             # Basic type checking
-            if not isinstance(value, expected_type):
-                return False
-
-            # Additional validation can be added here
-            # For example, checking list contents, dict keys, etc.
-
-            return True
+            return isinstance(value, expected_type)
 
         except (TypeError, ValueError):
             return False
@@ -76,17 +69,16 @@ class TypeSafetyManager:
 
         # Validate common constraint patterns
         for key, value in constraints.items():
-            if key.endswith("PHIDs") or key.endswith("IDs"):
+            if key.endswith(("PHIDs", "IDs")):
                 if not isinstance(value, list):
                     return False
                 if not all(isinstance(item, (str, int)) for item in value):
                     return False
-            elif key.endswith("Start") or key.endswith("End"):
+            elif key.endswith(("Start", "End")):
                 if not isinstance(value, (int, type(None))):
                     return False
-            elif key == "query":
-                if not isinstance(value, str):
-                    return False
+            elif key == "query" and not isinstance(value, str):
+                return False
 
         return True
 
@@ -106,17 +98,16 @@ class TypeSafetyManager:
             return errors
 
         for key, value in constraints.items():
-            if key.endswith("PHIDs") or key.endswith("IDs"):
+            if key.endswith(("PHIDs", "IDs")):
                 if not isinstance(value, list):
                     errors.append(f"{key} must be a list")
                 elif not all(isinstance(item, (str, int)) for item in value):
                     errors.append(f"All items in {key} must be strings or integers")
-            elif key.endswith("Start") or key.endswith("End"):
+            elif key.endswith(("Start", "End")):
                 if not isinstance(value, (int, type(None))):
                     errors.append(f"{key} must be an integer or null")
-            elif key == "query":
-                if not isinstance(value, str):
-                    errors.append("query must be a string")
+            elif key == "query" and not isinstance(value, str):
+                errors.append("query must be a string")
 
         return errors
 
@@ -130,9 +121,9 @@ class RuntimeValidationClient:
     @validate_types
     def search_users(
         self,
-        constraints: Optional[Dict[str, Any]] = None,
+        constraints: dict[str, Any] | None = None,
         limit: int = 100,
-    ) -> Dict[str, Any]:
+    ) -> dict[str, Any]:
         """
         Search for users with type-safe constraints.
 
@@ -159,9 +150,9 @@ class RuntimeValidationClient:
     @validate_types
     def search_tasks(
         self,
-        constraints: Optional[Dict[str, Any]] = None,
+        constraints: dict[str, Any] | None = None,
         limit: int = 100,
-    ) -> Dict[str, Any]:
+    ) -> dict[str, Any]:
         """
         Search for tasks with type-safe constraints.
 
@@ -188,7 +179,7 @@ class RuntimeValidationClient:
         return result
 
     @validate_types
-    def get_user_info(self, phid: str) -> Dict[str, Any]:
+    def get_user_info(self, phid: str) -> dict[str, Any]:
         """
         Get detailed user information with type validation.
 
@@ -212,7 +203,7 @@ class RuntimeValidationClient:
         return result
 
     @validate_types
-    def get_task_info(self, phid: str) -> Dict[str, Any]:
+    def get_task_info(self, phid: str) -> dict[str, Any]:
         """
         Get detailed task information with type validation.
 
@@ -235,7 +226,7 @@ class RuntimeValidationClient:
 
         return result
 
-    def check_type_compatibility(self) -> Dict[str, Any]:
+    def check_type_compatibility(self) -> dict[str, Any]:
         """
         Check type compatibility across the codebase.
 
@@ -263,18 +254,10 @@ def enable_type_safety_wrapper(func: Callable) -> Callable:
         enable_type_safety = kwargs.get("enable_type_safety", False)
 
         if enable_type_safety:
-            try:
-                from conduit.utils.validation import RuntimeValidationClient
-
-                # Get client and wrap it with type safety
-                client = kwargs.get("client")
-                if client:
-                    type_safe_client = RuntimeValidationClient(client)
-                    kwargs["client"] = type_safe_client
-
-            except ImportError:
-                # Type safety module not available, proceed without it
-                pass
+            # Get client and wrap it with type safety
+            client = kwargs.get("client")
+            if client:
+                kwargs["client"] = RuntimeValidationClient(client)
 
         return func(*args, **kwargs)
 

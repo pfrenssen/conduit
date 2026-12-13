@@ -39,9 +39,11 @@ class TestManiphestClient(TestCase):
         with self.subTest("Get existing task"):
             self.cli.get_task(self.task["id"])
 
-        with self.subTest("Get non-existing Task"):
-            with self.assertRaises(PhabricatorAPIError):
-                self.cli.get_task(0)
+        with (
+            self.subTest("Get non-existing Task"),
+            self.assertRaises(PhabricatorAPIError),
+        ):
+            self.cli.get_task(0)
 
     def test_edi_task_metadata(self):
         with self.subTest("update title"):

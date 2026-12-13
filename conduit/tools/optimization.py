@@ -1,5 +1,6 @@
+from collections.abc import Callable
 from functools import wraps
-from typing import Any, Callable, Dict
+from typing import Any
 
 from conduit.tools.pagination import _apply_smart_pagination, _truncate_text_response
 
@@ -30,8 +31,8 @@ def optimize_token_usage(func: Callable) -> Callable:
 
 
 def optimize_search_results(
-    result: Dict[str, Any], max_tokens: int = 5000
-) -> Dict[str, Any]:
+    result: dict[str, Any], max_tokens: int = 5000
+) -> dict[str, Any]:
     """
     Apply token optimization to search results based on max_tokens budget.
 
@@ -46,24 +47,22 @@ def optimize_search_results(
         return result
 
     data = result["data"]
-    if isinstance(data, list):
-        # Calculate optimal limit based on token budget
-        # This is a heuristic - adjust based on actual token usage patterns
-        if len(data) > 20:  # Apply optimization for large results
-            optimized_data = data[:20]
-            result["data"] = optimized_data
-            result["token_optimization"] = {
-                "applied": True,
-                "original_count": len(data),
-                "returned_count": 20,
-                "reason": "Token budget optimization",
-                "max_tokens": max_tokens,
-            }
+    # Apply optimization for large results. The limit is a heuristic - adjust
+    # based on actual token usage patterns
+    if isinstance(data, list) and len(data) > 20:
+        result["data"] = data[:20]
+        result["token_optimization"] = {
+            "applied": True,
+            "original_count": len(data),
+            "returned_count": 20,
+            "reason": "Token budget optimization",
+            "max_tokens": max_tokens,
+        }
 
     return result
 
 
-def optimize_large_text(text: str, max_length: int = 2000) -> Dict[str, Any]:
+def optimize_large_text(text: str, max_length: int = 2000) -> dict[str, Any]:
     """
     Optimize large text responses by truncating them.
 

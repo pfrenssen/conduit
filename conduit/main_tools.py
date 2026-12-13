@@ -1,7 +1,9 @@
-from typing import Any, Callable, Dict, List, Literal, Optional
+from collections.abc import Callable
+from typing import Any, Literal
 
 from fastmcp import FastMCP
 
+from conduit.client import PhabricatorAPIError
 from conduit.client.types import (
     ManiphestSearchAttachments,
     ManiphestSearchConstraints,
@@ -25,8 +27,8 @@ from conduit.tools.pagination import _add_pagination_metadata
 
 
 def _custom_field_transactions(
-    custom_fields: Optional[Dict[str, Any]],
-) -> List[ManiphestTaskTransactionCustomField]:
+    custom_fields: dict[str, Any] | None,
+) -> list[ManiphestTaskTransactionCustomField]:
     """Build maniphest.edit transactions for custom field values.
 
     Args:
@@ -51,7 +53,7 @@ def _custom_field_transactions(
     ]
 
 
-def register_tools(  # noqa: C901
+def register_tools(
     mcp: FastMCP,
     get_client_func: Callable[[], PhabricatorClient],
 ) -> None:
@@ -82,18 +84,18 @@ def register_tools(  # noqa: C901
     @optimize_token_usage
     def pha_user_search(
         query_key: str = "",
-        ids: Optional[List[int]] = None,
-        phids: Optional[List[str]] = None,
-        usernames: Optional[List[str]] = None,
+        ids: list[int] | None = None,
+        phids: list[str] | None = None,
+        usernames: list[str] | None = None,
         name_like: str = "",
-        is_admin: bool = None,
-        is_disabled: bool = None,
-        is_bot: bool = None,
-        is_mailing_list: bool = None,
-        needs_approval: bool = None,
-        mfa: bool = None,
-        created_start: int = None,
-        created_end: int = None,
+        is_admin: bool | None = None,
+        is_disabled: bool | None = None,
+        is_bot: bool | None = None,
+        is_mailing_list: bool | None = None,
+        needs_approval: bool | None = None,
+        mfa: bool | None = None,
+        created_start: int | None = None,
+        created_end: int | None = None,
         fulltext_query: str = "",
         order: str = "",
         include_availability: bool = False,
@@ -189,7 +191,7 @@ def register_tools(  # noqa: C901
         title: str,
         description: str = "",
         owner_phid: str = "",
-        custom_fields: Optional[Dict[str, Any]] = None,
+        custom_fields: dict[str, Any] | None = None,
     ) -> dict:
         """
         Create a new Phabricator task.
@@ -229,7 +231,7 @@ def register_tools(  # noqa: C901
 
         try:
             task = client.maniphest.get_task(task_id)
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001 - the task exists: any failure must report its ID
             return {
                 "success": False,
                 "error": f"Created task T{task_id} ({task_phid}), but reading it back failed: {e}",
@@ -257,15 +259,15 @@ def register_tools(  # noqa: C901
     @handle_api_errors
     def pha_task_update(
         task_id: str,
-        title: Optional[str] = None,
-        description: Optional[str] = None,
-        priority: Optional[str] = None,
-        status: Optional[str] = None,
-        owner_phid: Optional[str] = None,
-        projects_add: Optional[List[str]] = None,
-        projects_remove: Optional[List[str]] = None,
-        projects_set: Optional[List[str]] = None,
-        custom_fields: Optional[Dict[str, Any]] = None,
+        title: str | None = None,
+        description: str | None = None,
+        priority: str | None = None,
+        status: str | None = None,
+        owner_phid: str | None = None,
+        projects_add: list[str] | None = None,
+        projects_remove: list[str] | None = None,
+        projects_set: list[str] | None = None,
+        custom_fields: dict[str, Any] | None = None,
     ) -> dict:
         """
         Update the metadata of a Phabricator task.
@@ -504,19 +506,19 @@ def register_tools(  # noqa: C901
     @optimize_token_usage
     def pha_task_search_advanced(
         query_key: str = "",
-        assigned: Optional[List[str]] = None,
-        author_phids: Optional[List[str]] = None,
-        statuses: Optional[List[str]] = None,
-        priorities: Optional[List[int]] = None,
-        projects: Optional[List[str]] = None,
-        subscribers: Optional[List[str]] = None,
+        assigned: list[str] | None = None,
+        author_phids: list[str] | None = None,
+        statuses: list[str] | None = None,
+        priorities: list[int] | None = None,
+        projects: list[str] | None = None,
+        subscribers: list[str] | None = None,
         fulltext_query: str = "",
-        has_parents: bool = None,
-        has_subtasks: bool = None,
-        created_after: int = None,
-        created_before: int = None,
-        modified_after: int = None,
-        modified_before: int = None,
+        has_parents: bool | None = None,
+        has_subtasks: bool | None = None,
+        created_after: int | None = None,
+        created_before: int | None = None,
+        modified_after: int | None = None,
+        modified_before: int | None = None,
         order: str = "",
         include_subscribers: bool = False,
         include_projects: bool = False,
@@ -525,7 +527,8 @@ def register_tools(  # noqa: C901
         limit: int = 100,
         preset: Literal[
             "all", "assigned", "authored", "open", "high_priority", "recent"
-        ] = None,
+        ]
+        | None = None,
     ) -> dict:
         """
         Advanced task search with filtering and preset options.
@@ -663,7 +666,7 @@ def register_tools(  # noqa: C901
     @handle_api_errors
     @optimize_token_usage
     def pha_repository_search(
-        constraints: Dict[str, Any] = None,
+        constraints: dict[str, Any] | None = None,
         limit: int = 50,
     ) -> dict:
         """
@@ -768,7 +771,7 @@ def register_tools(  # noqa: C901
                     constraints={"shortNames": [repository_identifier]},
                     limit=1,
                 )
-            except Exception:
+            except PhabricatorAPIError:
                 # shortNames constraint might fail, continue to next strategy
                 pass
 
@@ -870,8 +873,9 @@ def register_tools(  # noqa: C901
         if isinstance(download_result, str) and download_result:
             try:
                 file_content = base64.b64decode(download_result).decode("utf-8")
-            except Exception:
-                # If decoding fails, keep original content
+            except ValueError:
+                # If decoding fails (binascii.Error, UnicodeDecodeError), keep
+                # the original content
                 file_content = download_result
 
         # Combine metadata with actual decoded content
@@ -996,7 +1000,7 @@ def register_tools(  # noqa: C901
                 )
                 if repos.get("data"):
                     repository_phid = repos["data"][0]["phid"]
-            except Exception:
+            except PhabricatorAPIError:
                 # If query search fails, try direct PHID
                 if repository.startswith("PHID-"):
                     repository_phid = repository
@@ -1014,7 +1018,7 @@ def register_tools(  # noqa: C901
         title: str,
         summary: str = "",
         test_plan: str = "",
-        reviewers: Optional[List[str]] = None,
+        reviewers: list[str] | None = None,
     ) -> dict:
         """
         Create a new code review (Differential revision).
@@ -1117,8 +1121,7 @@ def register_tools(  # noqa: C901
         client = get_client_func()
 
         # Parse revision ID if in "D123" format
-        if revision_id.startswith("D"):
-            revision_id = revision_id[1:]
+        revision_id = revision_id.removeprefix("D")
 
         result = client.differential.search_revisions(
             constraints={"ids": [int(revision_id)]}, limit=1
@@ -1288,8 +1291,7 @@ def register_tools(  # noqa: C901
         client = get_client_func()
 
         # Parse revision ID if in "D123" format
-        if revision_id.startswith("D"):
-            revision_id = revision_id[1:]
+        revision_id = revision_id.removeprefix("D")
 
         result = client.differential.get_commit_message(revision_id=int(revision_id))
 
@@ -1302,17 +1304,17 @@ def register_tools(  # noqa: C901
     @optimize_token_usage
     def pha_project_search(
         query_key: str = "",
-        ids: Optional[List[int]] = None,
-        phids: Optional[List[str]] = None,
-        names: Optional[List[str]] = None,
+        ids: list[int] | None = None,
+        phids: list[str] | None = None,
+        names: list[str] | None = None,
         name_like: str = "",
-        slugs: Optional[List[str]] = None,
-        ancestors: Optional[List[str]] = None,
-        descendants: Optional[List[str]] = None,
-        depth: int = None,
+        slugs: list[str] | None = None,
+        ancestors: list[str] | None = None,
+        descendants: list[str] | None = None,
+        depth: int | None = None,
         status: str = "",
-        is_milestone: bool = None,
-        has_parent: bool = None,
+        is_milestone: bool | None = None,
+        has_parent: bool | None = None,
         icon: str = "",
         color: str = "",
         limit: int = 100,
@@ -1545,8 +1547,8 @@ def register_tools(  # noqa: C901
     @handle_api_errors
     @optimize_token_usage
     def pha_workboard_search_columns(
-        project_phids: Optional[List[str]] = None,
-        phids: Optional[List[str]] = None,
+        project_phids: list[str] | None = None,
+        phids: list[str] | None = None,
         limit: int = 100,
     ) -> dict:
         """

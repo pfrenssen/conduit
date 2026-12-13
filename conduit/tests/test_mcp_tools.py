@@ -6,13 +6,15 @@ This module tests the MCP tool functions, particularly the modified
 pha_diff_get and pha_diff_get_content methods.
 """
 
+import base64
 import time
 import unittest
 from unittest.mock import Mock, patch
 
-from conduit.main_tools import register_tools
+from conduit.client.base import PhabricatorAPIError
 from conduit.client.unified import PhabricatorClient
 from conduit.conduit import get_config
+from conduit.main_tools import register_tools
 
 
 class TestMCPTools(unittest.TestCase):
@@ -94,7 +96,7 @@ index 0000000..557db03
                     object_identifier=revision_phid,
                 )
 
-        except Exception as e:
+        except PhabricatorAPIError as e:
             print(f"Warning: Failed to create test data: {e}")
 
     def test_register_tools_function_exists(self):
@@ -351,12 +353,9 @@ class TestMCPToolsMocked(unittest.TestCase):
         def get_client_func():
             return self.mock_client
 
-        # This should not raise an exception
-        try:
-            register_tools(self.mock_mcp, get_client_func)
-            self.assertTrue(self.mock_mcp.tool.called)
-        except Exception as e:
-            self.fail(f"register_tools raised an exception: {e}")
+        # An exception fails the test
+        register_tools(self.mock_mcp, get_client_func)
+        self.assertTrue(self.mock_mcp.tool.called)
 
     @patch("conduit.main_tools.handle_api_errors")
     def test_tool_decorators(self, mock_handle_errors):
@@ -602,6 +601,59 @@ class TestTaskCreateReadBackFailure(unittest.TestCase):
                 {"type": "title", "value": "Task"},
                 {"type": "custom.repository", "value": "example/repo-one"},
             ],
+        )
+
+
+class TestRepositoryFallbacks(unittest.TestCase):
+    """Unit tests for the fallbacks of the repository tools on errors."""
+
+    def test_repository_info_short_name_error_falls_back_to_name_match(self):
+        """pha_repository_info finds the repository by name if shortNames fails."""
+        repo = {"phid": "PHID-REPO-abc", "fields": {"name": "my-repo"}}
+        mock_client = Mock()
+        mock_client.diffusion.search_repositories.side_effect = [
+            PhabricatorAPIError("Unknown constraint shortNames"),
+            {"data": [repo]},
+        ]
+        tools = _capture_tools(lambda: mock_client)
+
+        result = tools["pha_repository_info"](repository_identifier="my-repo")
+
+        self.assertEqual(result, {"success": True, "repository": repo})
+
+    def test_file_content_that_is_not_utf8_is_returned_unchanged(self):
+        """pha_repository_file_content returns non-UTF-8 content as base64."""
+        content = base64.b64encode(b"\xff\xfe\x00binary").decode("ascii")
+        mock_client = Mock()
+        mock_client.diffusion.file_content_query.return_value = {
+            "filePHID": "PHID-FILE-abc"
+        }
+        mock_client.file.download_file.return_value = content
+        tools = _capture_tools(lambda: mock_client)
+
+        result = tools["pha_repository_file_content"](
+            repository="my-repo", file_path="image.bin"
+        )
+
+        self.assertTrue(result["success"])
+        self.assertEqual(result["file_content"], content)
+
+    def test_diff_from_content_lookup_error_uses_phid_identifier(self):
+        """pha_diff_create_from_content uses a PHID identifier if the lookup fails."""
+        mock_client = Mock()
+        mock_client.diffusion.search_repositories.side_effect = PhabricatorAPIError(
+            "Network error"
+        )
+        mock_client.differential.create_raw_diff.return_value = {"id": 1}
+        tools = _capture_tools(lambda: mock_client)
+
+        result = tools["pha_diff_create_from_content"](
+            diff_content="diff", repository="PHID-REPO-abc"
+        )
+
+        self.assertTrue(result["success"])
+        mock_client.differential.create_raw_diff.assert_called_once_with(
+            diff="diff", repository_phid="PHID-REPO-abc"
         )
 
 

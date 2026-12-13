@@ -1,6 +1,5 @@
 import argparse
 import os
-from typing import Optional
 
 from fastmcp import FastMCP
 from fastmcp.server.dependencies import get_http_headers
@@ -12,7 +11,7 @@ TRANSPORTS = ("stdio", "sse", "http")
 HTTP_PATHS = {"sse": "/sse", "http": "/mcp"}
 
 
-class PhabricatorConfig(object):
+class PhabricatorConfig:
     def __init__(self, token=None, require_token=True):
         self.token = token or os.getenv("PHABRICATOR_TOKEN")
         self.url = os.getenv("PHABRICATOR_URL")
@@ -145,7 +144,7 @@ def should_use_sse_transport() -> bool:
     return any(arg in sys.argv for arg in sse_args)
 
 
-def resolve_transport(transport: Optional[str]) -> str:
+def resolve_transport(transport: str | None) -> str:
     """Return the transport to use.
 
     Without --transport, --host or --port selects SSE for backward

@@ -1,10 +1,10 @@
-from typing import Any, Dict, List
+from typing import Any
 
 from conduit.client.base import BasePhabricatorClient
 
 
 class ConduitClient(BasePhabricatorClient):
-    def ping(self) -> Dict[str, Any]:
+    def ping(self) -> dict[str, Any]:
         """
         Basic ping for monitoring or health check.
 
@@ -13,7 +13,7 @@ class ConduitClient(BasePhabricatorClient):
         """
         return self._make_request("conduit.ping")
 
-    def get_capabilities(self) -> Dict[str, Any]:
+    def get_capabilities(self) -> dict[str, Any]:
         """
         List capabilities, wire formats, and authentication protocols available.
 
@@ -22,7 +22,7 @@ class ConduitClient(BasePhabricatorClient):
         """
         return self._make_request("conduit.getcapabilities")
 
-    def query_methods(self) -> Dict[str, Any]:
+    def query_methods(self) -> dict[str, Any]:
         """
         Returns the parameters of the Conduit methods.
 
@@ -31,7 +31,7 @@ class ConduitClient(BasePhabricatorClient):
         """
         return self._make_request("conduit.query")
 
-    def connect(self, client: str, client_version: str) -> Dict[str, Any]:
+    def connect(self, client: str, client_version: str) -> dict[str, Any]:
         """
         Connect a session-based client.
 
@@ -53,8 +53,8 @@ class HarbormasterClient(BasePhabricatorClient):
     """
 
     def search_builds(
-        self, constraints: Dict[str, Any] = None, limit: int = 100
-    ) -> Dict[str, Any]:
+        self, constraints: dict[str, Any] | None = None, limit: int = 100
+    ) -> dict[str, Any]:
         """
         Find out information about builds.
 
@@ -72,8 +72,8 @@ class HarbormasterClient(BasePhabricatorClient):
         return self._make_request("harbormaster.build.search", params)
 
     def search_buildables(
-        self, constraints: Dict[str, Any] = None, limit: int = 100
-    ) -> Dict[str, Any]:
+        self, constraints: dict[str, Any] | None = None, limit: int = 100
+    ) -> dict[str, Any]:
         """
         Find out information about buildables.
 
@@ -91,8 +91,8 @@ class HarbormasterClient(BasePhabricatorClient):
         return self._make_request("harbormaster.buildable.search", params)
 
     def search_build_plans(
-        self, constraints: Dict[str, Any] = None, limit: int = 100
-    ) -> Dict[str, Any]:
+        self, constraints: dict[str, Any] | None = None, limit: int = 100
+    ) -> dict[str, Any]:
         """
         Retrieve information about Harbormaster build plans.
 
@@ -110,8 +110,11 @@ class HarbormasterClient(BasePhabricatorClient):
         return self._make_request("harbormaster.buildplan.search", params)
 
     def send_message(
-        self, build_target_phid: str, message_type: str, data: Dict[str, Any] = None
-    ) -> Dict[str, Any]:
+        self,
+        build_target_phid: str,
+        message_type: str,
+        data: dict[str, Any] | None = None,
+    ) -> dict[str, Any]:
         """
         Modify running builds, and report build results.
 
@@ -136,8 +139,8 @@ class PasteClient(BasePhabricatorClient):
     """
 
     def search_pastes(
-        self, constraints: Dict[str, Any] = None, limit: int = 100
-    ) -> Dict[str, Any]:
+        self, constraints: dict[str, Any] | None = None, limit: int = 100
+    ) -> dict[str, Any]:
         """
         Read information about pastes.
 
@@ -155,8 +158,8 @@ class PasteClient(BasePhabricatorClient):
         return self._make_request("paste.search", params)
 
     def edit_paste(
-        self, transactions: List[Dict[str, Any]], object_identifier: str = None
-    ) -> Dict[str, Any]:
+        self, transactions: list[dict[str, Any]], object_identifier: str | None = None
+    ) -> dict[str, Any]:
         """
         Apply transactions to create a new paste or edit an existing one.
 
@@ -174,8 +177,8 @@ class PasteClient(BasePhabricatorClient):
         return self._make_request("paste.edit", params)
 
     def create_paste(
-        self, title: str, content: str, language: str = None
-    ) -> Dict[str, Any]:
+        self, title: str, content: str, language: str | None = None
+    ) -> dict[str, Any]:
         """
         Create a new paste.
 
@@ -204,8 +207,8 @@ class PhrictionClient(BasePhabricatorClient):
     """
 
     def search_documents(
-        self, constraints: Dict[str, Any] = None, limit: int = 100
-    ) -> Dict[str, Any]:
+        self, constraints: dict[str, Any] | None = None, limit: int = 100
+    ) -> dict[str, Any]:
         """
         Read information about Phriction documents.
 
@@ -223,8 +226,8 @@ class PhrictionClient(BasePhabricatorClient):
         return self._make_request("phriction.document.search", params)
 
     def search_content(
-        self, constraints: Dict[str, Any] = None, limit: int = 100
-    ) -> Dict[str, Any]:
+        self, constraints: dict[str, Any] | None = None, limit: int = 100
+    ) -> dict[str, Any]:
         """
         Read information about Phriction document history.
 
@@ -241,7 +244,7 @@ class PhrictionClient(BasePhabricatorClient):
 
         return self._make_request("phriction.content.search", params)
 
-    def create_document(self, path: str, title: str, content: str) -> Dict[str, Any]:
+    def create_document(self, path: str, title: str, content: str) -> dict[str, Any]:
         """
         Create a Phriction document.
 
@@ -258,8 +261,8 @@ class PhrictionClient(BasePhabricatorClient):
         )
 
     def edit_document(
-        self, path: str, title: str = None, content: str = None
-    ) -> Dict[str, Any]:
+        self, path: str, title: str | None = None, content: str | None = None
+    ) -> dict[str, Any]:
         """
         Update a Phriction document.
 
@@ -285,7 +288,7 @@ class RemarkupClient(BasePhabricatorClient):
     Client for Remarkup (Markup) processing operations.
     """
 
-    def process_text(self, text: str, context: str = None) -> Dict[str, Any]:
+    def process_text(self, text: str, context: str | None = None) -> dict[str, Any]:
         """
         Process text through remarkup.
 
@@ -309,8 +312,8 @@ class MacroClient(BasePhabricatorClient):
     """
 
     def edit_macro(
-        self, transactions: List[Dict[str, Any]], object_identifier: str = None
-    ) -> Dict[str, Any]:
+        self, transactions: list[dict[str, Any]], object_identifier: str | None = None
+    ) -> dict[str, Any]:
         """
         Apply transactions to create a new macro or edit an existing one.
 
@@ -327,7 +330,7 @@ class MacroClient(BasePhabricatorClient):
 
         return self._make_request("macro.edit", params)
 
-    def query_macros(self, constraints: Dict[str, Any] = None) -> Dict[str, Any]:
+    def query_macros(self, constraints: dict[str, Any] | None = None) -> dict[str, Any]:
         """
         Retrieve image macro information.
 
@@ -347,8 +350,8 @@ class FlagClient(BasePhabricatorClient):
     """
 
     def edit_flag(
-        self, object_phid: str, flag: int, note: str = None
-    ) -> Dict[str, Any]:
+        self, object_phid: str, flag: int, note: str | None = None
+    ) -> dict[str, Any]:
         """
         Create or modify a flag.
 
@@ -366,7 +369,7 @@ class FlagClient(BasePhabricatorClient):
 
         return self._make_request("flag.edit", params)
 
-    def delete_flag(self, object_phid: str) -> Dict[str, Any]:
+    def delete_flag(self, object_phid: str) -> dict[str, Any]:
         """
         Clear a flag.
 
@@ -379,8 +382,10 @@ class FlagClient(BasePhabricatorClient):
         return self._make_request("flag.delete", {"objectPHID": object_phid})
 
     def query_flags(
-        self, object_phids: List[str] = None, owner_phids: List[str] = None
-    ) -> Dict[str, Any]:
+        self,
+        object_phids: list[str] | None = None,
+        owner_phids: list[str] | None = None,
+    ) -> dict[str, Any]:
         """
         Query flag markers.
 
@@ -405,7 +410,7 @@ class PhidClient(BasePhabricatorClient):
     Client for PHID (Object Identifier) operations.
     """
 
-    def lookup_objects(self, names: List[str]) -> Dict[str, Any]:
+    def lookup_objects(self, names: list[str]) -> dict[str, Any]:
         """
         Look up objects by name.
 
@@ -417,7 +422,7 @@ class PhidClient(BasePhabricatorClient):
         """
         return self._make_request("phid.lookup", {"names": names})
 
-    def query_objects(self, phids: List[str]) -> Dict[str, Any]:
+    def query_objects(self, phids: list[str]) -> dict[str, Any]:
         """
         Retrieve information about arbitrary PHIDs.
 

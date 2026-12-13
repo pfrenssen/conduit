@@ -1,16 +1,16 @@
-from typing import Any, Dict, List, Optional, Union
+from typing import Any
 
 
 def build_search_params(
-    query_key: Optional[str] = None,
-    constraints: Optional[Dict[str, Any]] = None,
-    attachments: Optional[Dict[str, Any]] = None,
-    order: Optional[Union[str, List[str]]] = None,
-    before: Optional[str] = None,
-    after: Optional[str] = None,
+    query_key: str | None = None,
+    constraints: dict[str, Any] | None = None,
+    attachments: dict[str, Any] | None = None,
+    order: str | list[str] | None = None,
+    before: str | None = None,
+    after: str | None = None,
     limit: int = 100,
     **kwargs,
-) -> Dict[str, Any]:
+) -> dict[str, Any]:
     """
     Build standardized search parameters for Phabricator API calls.
 
@@ -56,10 +56,10 @@ def build_search_params(
 
 
 def build_transaction_params(
-    transactions: List[Dict[str, Any]],
-    object_identifier: Optional[str] = None,
+    transactions: list[dict[str, Any]],
+    object_identifier: str | None = None,
     **kwargs,
-) -> Dict[str, Any]:
+) -> dict[str, Any]:
     """
     Build standardized transaction parameters for Phabricator API calls.
 
@@ -88,7 +88,7 @@ def build_transaction_params(
     return params
 
 
-def flatten_params(d: Any, prefix: str = "") -> List[tuple]:
+def flatten_params(d: Any, prefix: str = "") -> list[tuple]:
     """
     Flatten nested dictionary parameters for API requests.
 

@@ -146,7 +146,7 @@ if __name__ == "__main__":
 
         print("\nAll tests passed successfully!")
 
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001 - the script runner reports any failure
         print(f"\nTest failed: {e}")
         import traceback
 

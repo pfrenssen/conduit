@@ -65,7 +65,7 @@ class TestDiffusionClient(TestCase):
             subprocess.run(["git", "add", "src/utils.py"], check=True)
             subprocess.run(["git", "commit", "-m", "Add utils module"], check=True)
 
-        except Exception as e:
+        except (PhabricatorAPIError, subprocess.CalledProcessError, OSError) as e:
             print(f"Failed to setup test repository: {e}")
             # If we can't create a real repo, we'll skip repository-dependent tests
 
@@ -190,13 +190,10 @@ class TestDiffusionClient(TestCase):
                 # Step 3: Validate it can be decoded
                 import base64
 
-                try:
-                    decoded_content = base64.b64decode(download_result).decode("utf-8")
-                    self.assertIsInstance(decoded_content, str)
-                    # Should have some content
-                    self.assertGreater(len(decoded_content), 0)
-                except Exception as e:
-                    self.fail(f"Failed to decode base64 content: {e}")
+                decoded_content = base64.b64decode(download_result).decode("utf-8")
+                self.assertIsInstance(decoded_content, str)
+                # Should have some content
+                self.assertGreater(len(decoded_content), 0)
 
             except PhabricatorAPIError as e:
                 # File might not exist or repository not ready

@@ -2,12 +2,11 @@
 
 import os
 import sys
-from typing import Any, Dict, Optional
+from typing import Any
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "..", "src"))
 
 from conduit.client.base import BasePhabricatorClient
-from conduit.utils import RuntimeValidationClient
 from conduit.client.types import (
     ManiphestTaskInfo,
     ManiphestTaskSearchResult,
@@ -18,6 +17,7 @@ from conduit.client.types import (
     validate_search_constraints,
     validate_types,
 )
+from conduit.utils import RuntimeValidationClient
 
 
 def test_type_validation_decorator():
@@ -25,7 +25,7 @@ def test_type_validation_decorator():
     print("Testing type validation decorator...")
 
     @validate_types
-    def test_function(x: int, y: str, z: Optional[Dict[str, Any]] = None) -> str:
+    def test_function(x: int, y: str, z: dict[str, Any] | None = None) -> str:
         return f"{x}: {y}: {z}"
 
     # Test valid inputs
@@ -238,8 +238,8 @@ def test_type_safe_client():
     # Create a mock user client
     class MockUserClient:
         def search(
-            self, constraints: Optional[Dict[str, Any]] = None, limit: int = 100
-        ) -> Dict[str, Any]:
+            self, constraints: dict[str, Any] | None = None, limit: int = 100
+        ) -> dict[str, Any]:
             return {
                 "data": [
                     {
@@ -258,8 +258,8 @@ def test_type_safe_client():
     # Create a mock maniphest client
     class MockManiphestClient:
         def search_tasks(
-            self, constraints: Optional[Dict[str, Any]] = None, limit: int = 100
-        ) -> Dict[str, Any]:
+            self, constraints: dict[str, Any] | None = None, limit: int = 100
+        ) -> dict[str, Any]:
             return {
                 "data": [
                     {
@@ -283,8 +283,8 @@ def test_type_safe_client():
             self.maniphest = MockManiphestClient()
 
         def _make_request(
-            self, method: str, params: Dict[str, Any] = None
-        ) -> Dict[str, Any]:
+            self, method: str, params: dict[str, Any] | None = None
+        ) -> dict[str, Any]:
             # This method won't be called since we're using the mock clients directly
             return {}
 
@@ -327,7 +327,7 @@ def main():
         print("All tests passed! Type system implementation is working correctly.")
         return True
 
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001 - the script runner reports any failure
         print(f"Test failed: {e}")
         import traceback
 

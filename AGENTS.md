@@ -26,9 +26,9 @@ Conduit is a Model Context Protocol (MCP) server that provides seamless integrat
 
 ### Environment Setup
 
-The project needs Python 3.11 or later. Create the virtual environment in `venv/` (ignored by git) and install the project with its test dependencies:
+The project needs Python 3.11 or later. Create the virtual environment in `venv/` (ignored by git), install the project with its test dependencies, and install the git pre-commit hook:
 ```bash
-uv venv venv && VIRTUAL_ENV=venv uv pip install -e '.[test]'
+uv venv venv && VIRTUAL_ENV=venv uv pip install -e '.[test]' && venv/bin/prek install
 ```
 
 The server reads its configuration from environment variables: `PHABRICATOR_TOKEN`, `PHABRICATOR_URL`, and optionally `PHABRICATOR_PROXY` (e.g. `socks5://127.0.0.1:1080`) and `PHABRICATOR_DISABLE_CERT_VERIFY=1` (security risk).
@@ -66,7 +66,7 @@ PHABRICATOR_URL=http://127.0.0.1:8080/api/ venv/bin/pytest
 
 ### Code Quality Tools
 - **Security**: bandit scanning (`.bandit_scan.cfg`)
-- **Pre-commit**: Automated quality checks (`.pre-commit-config.yaml`)
+- **Pre-commit**: `prek` runs the checks of `.pre-commit-config.yaml` on every commit; `venv/bin/prek run -a` runs them on all files, as CI does. Ruff is not pinned: the hooks run its latest release through `uvx`
 
 ## API Patterns
 
@@ -77,11 +77,7 @@ client = PhabricatorClient(api_url, api_token)
 
 # Enhanced client with caching/retries
 client = PhabricatorClient(
-    api_url, api_token,
-    timeout=60.0,
-    max_retries=5,
-    enable_cache=True,
-    cache_ttl=600
+    api_url, api_token, timeout=60.0, max_retries=5, enable_cache=True, cache_ttl=600
 )
 
 # Access specialized modules
@@ -109,8 +105,7 @@ raw_diff = diff_content["diff_content"]
 
 # Get repository file content with automatic base64 decoding
 file_result = pha_repository_file_content(
-    repository="repo_name",
-    file_path="path/to/file.txt"
+    repository="repo_name", file_path="path/to/file.txt"
 )
 file_content = file_result["file_content"]  # Already decoded text
 ```
@@ -137,7 +132,7 @@ transactions = transactions_data["data"]
     "success": False,
     "error": "Authentication failed: Invalid API token",
     "error_code": "AUTH_ERROR",
-    "suggestion": "Verify your PHABRICATOR_TOKEN environment variable"
+    "suggestion": "Verify your PHABRICATOR_TOKEN environment variable",
 }
 ```
 
@@ -158,7 +153,7 @@ transactions = transactions_data["data"]
 # Use transaction objects for updates
 transactions = [
     ManiphestTaskTransactionTitle(type="title", value=new_title),
-    ManiphestTaskTransactionStatus(type="status", value="open")
+    ManiphestTaskTransactionStatus(type="status", value="open"),
 ]
 client.maniphest.edit_task(task_id, transactions)
 ```
@@ -216,6 +211,7 @@ import asyncio
 from fastmcp import FastMCP
 from conduit.main_tools import register_tools
 
+
 async def main():
     mcp = FastMCP("test")
     register_tools(mcp, lambda: None)
@@ -223,7 +219,8 @@ async def main():
     print(len(tools), [t.name for t in tools])
     tool = next(t for t in tools if t.name == "pha_task_create")
     print(tool.description)  # the docstring text before "Args:"
-    print(tool.parameters)   # JSON schema with per-parameter descriptions
+    print(tool.parameters)  # JSON schema with per-parameter descriptions
+
 
 asyncio.run(main())
 ```

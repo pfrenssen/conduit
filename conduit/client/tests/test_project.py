@@ -27,7 +27,7 @@ class TestProjectClient(TestCase):
                     object_identifier=project_id,
                     transactions=[{"type": "status", "value": "archived"}],
                 )
-            except Exception:
+            except PhabricatorAPIError:
                 # Ignore cleanup errors
                 pass
 
@@ -261,7 +261,7 @@ class TestProjectClient(TestCase):
         self.assertIsInstance(results["data"], dict)
         if results["data"]:
             # Get first project PHID and its data
-            first_phid = list(results["data"].keys())[0]
+            first_phid = next(iter(results["data"].keys()))
             first_project = results["data"][first_phid]
 
             # Verify PHID format

@@ -24,11 +24,13 @@ jobs:
           PHABRICATOR_TOKEN=$(docker exec phorge_debug /usr/local/bin/get-api-token.sh)
           echo "PHABRICATOR_TOKEN=$PHABRICATOR_TOKEN" >> "$GITHUB_ENV"
           echo "PHABRICATOR_URL=http://127.0.0.1:8080/api/" >> "$GITHUB_ENV"
+      - name: Set up uv
+        uses: astral-sh/setup-uv@v10.4.2
       - name: unittest
         run: |
           sudo apt install python3 python3-venv -y
           python3 -m venv ci
           source ci/bin/activate
           pip install .[dev]
-          pre-commit run -a
+          prek run -a
           coverage run -m pytest -s

@@ -1,10 +1,11 @@
 """Tests for file client."""
 
-import pytest
 from unittest.mock import patch
 
-from conduit.client.file import FileClient
+import pytest
+
 from conduit.client.base import PhabricatorAPIError
+from conduit.client.file import FileClient
 
 
 class TestFileClient:
