@@ -2,7 +2,7 @@
 
 ## Repository Status
 
-This repository (pfrenssen/conduit) is maintained as an independent fork of cortex-app/conduit. Develop on branch `fork`; `main` mirrors upstream. Do not open pull requests to cortex-app/conduit: upstream does not review outside contributions, and the open ones (#40, #43, #44, #45, #47) stay as they are.
+This repository (pfrenssen/conduit) is maintained as an independent fork of cortex-app/conduit, which is no longer developed. Develop on `main`. GitHub records the repository as a fork, so `gh` defaults to upstream: open pull requests with `gh pr create --repo pfrenssen/conduit`. Do not open pull requests to cortex-app/conduit: upstream does not review outside contributions, and the open ones (#40, #43, #44, #45, #47) stay as they are.
 
 ## Architecture Overview
 
