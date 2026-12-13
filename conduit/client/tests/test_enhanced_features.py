@@ -135,7 +135,7 @@ class TestNewFeatures(unittest.TestCase):
     def test_token_optimization_decorator(self):
         """Test token optimization functionality."""
 
-        from conduit.main_tools import _apply_smart_pagination
+        from conduit.tools.pagination import _apply_smart_pagination
 
         # Test smart pagination
         test_data = list(range(100))
@@ -150,7 +150,7 @@ class TestNewFeatures(unittest.TestCase):
     def test_pagination_metadata(self):
         """Test pagination metadata addition."""
 
-        from conduit.main_tools import _add_pagination_metadata
+        from conduit.tools.pagination import _add_pagination_metadata
 
         # Test with cursor
         result = {"data": [1, 2, 3]}
@@ -165,7 +165,7 @@ class TestNewFeatures(unittest.TestCase):
     def test_text_truncation(self):
         """Test text truncation functionality."""
 
-        from conduit.main_tools import _truncate_text_response
+        from conduit.tools.pagination import _truncate_text_response
 
         # Test short text (no truncation)
         short_text = "Hello, world!"
