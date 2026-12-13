@@ -1,4 +1,4 @@
-from typing import Any, Dict, List
+from typing import Any
 
 from conduit.client.base import BasePhabricatorClient
 from conduit.utils import build_search_params, build_transaction_params
@@ -6,8 +6,8 @@ from conduit.utils import build_search_params, build_transaction_params
 
 class DiffusionClient(BasePhabricatorClient):
     def search_repositories(
-        self, constraints: Dict[str, Any] = None, limit: int = 100
-    ) -> Dict[str, Any]:
+        self, constraints: dict[str, Any] | None = None, limit: int = 100
+    ) -> dict[str, Any]:
         """
         Read information about repositories.
 
@@ -25,8 +25,8 @@ class DiffusionClient(BasePhabricatorClient):
         return self._make_request("diffusion.repository.search", params)
 
     def edit_repository(
-        self, transactions: List[Dict[str, Any]], object_identifier: str = None
-    ) -> Dict[str, Any]:
+        self, transactions: list[dict[str, Any]], object_identifier: str | None = None
+    ) -> dict[str, Any]:
         """
         Apply transactions to create a new repository or edit an existing one.
 
@@ -47,11 +47,11 @@ class DiffusionClient(BasePhabricatorClient):
         self,
         name: str,
         vcs_type: str = "git",
-        callsign: str = None,
-        short_name: str = None,
-        description: str = None,
+        callsign: str | None = None,
+        short_name: str | None = None,
+        description: str | None = None,
         **kwargs,
-    ) -> Dict[str, Any]:
+    ) -> dict[str, Any]:
         """
         Create a new repository.
 
@@ -86,8 +86,8 @@ class DiffusionClient(BasePhabricatorClient):
         return self.edit_repository(transactions)
 
     def search_commits(
-        self, constraints: Dict[str, Any] = None, limit: int = 100
-    ) -> Dict[str, Any]:
+        self, constraints: dict[str, Any] | None = None, limit: int = 100
+    ) -> dict[str, Any]:
         """
         Read information about commits.
 
@@ -105,8 +105,8 @@ class DiffusionClient(BasePhabricatorClient):
         return self._make_request("diffusion.commit.search", params)
 
     def edit_commit(
-        self, transactions: List[Dict[str, Any]], object_identifier: str
-    ) -> Dict[str, Any]:
+        self, transactions: list[dict[str, Any]], object_identifier: str
+    ) -> dict[str, Any]:
         """
         Apply transactions to edit an existing commit.
 
@@ -124,8 +124,12 @@ class DiffusionClient(BasePhabricatorClient):
         return self._make_request("diffusion.commit.edit", params)
 
     def browse_query(
-        self, repository: str, path: str = None, commit: str = None, **kwargs
-    ) -> Dict[str, Any]:
+        self,
+        repository: str,
+        path: str | None = None,
+        commit: str | None = None,
+        **kwargs,
+    ) -> dict[str, Any]:
         """
         File(s) information for a repository at an (optional) path and commit.
 
@@ -148,8 +152,8 @@ class DiffusionClient(BasePhabricatorClient):
         return self._make_request("diffusion.browsequery", params)
 
     def file_content_query(
-        self, repository: str, path: str, commit: str = None, **kwargs
-    ) -> Dict[str, Any]:
+        self, repository: str, path: str, commit: str | None = None, **kwargs
+    ) -> dict[str, Any]:
         """
         Retrieve file content from a repository.
 
@@ -172,11 +176,11 @@ class DiffusionClient(BasePhabricatorClient):
     def history_query(
         self,
         repository: str,
-        path: str = None,
-        commit: str = None,
+        path: str | None = None,
+        commit: str | None = None,
         limit: int = 100,
         **kwargs,
-    ) -> Dict[str, Any]:
+    ) -> dict[str, Any]:
         """
         Returns history information for a repository at a specific commit and path.
 
@@ -200,8 +204,8 @@ class DiffusionClient(BasePhabricatorClient):
         return self._make_request("diffusion.historyquery", params)
 
     def raw_diff_query(
-        self, repository: str, commit: str, path: str = None, **kwargs
-    ) -> Dict[str, Any]:
+        self, repository: str, commit: str, path: str | None = None, **kwargs
+    ) -> dict[str, Any]:
         """
         Get raw diff information from a repository for a specific commit.
 
@@ -221,7 +225,7 @@ class DiffusionClient(BasePhabricatorClient):
         params.update(kwargs)
         return self._make_request("diffusion.rawdiffquery", params)
 
-    def branch_query(self, repository: str, **kwargs) -> Dict[str, Any]:
+    def branch_query(self, repository: str, **kwargs) -> dict[str, Any]:
         """
         Determine what branches exist for a repository.
 
@@ -236,7 +240,7 @@ class DiffusionClient(BasePhabricatorClient):
         params.update(kwargs)
         return self._make_request("diffusion.branchquery", params)
 
-    def tags_query(self, repository: str, **kwargs) -> Dict[str, Any]:
+    def tags_query(self, repository: str, **kwargs) -> dict[str, Any]:
         """
         Retrieve information about tags in a repository.
 
@@ -252,8 +256,8 @@ class DiffusionClient(BasePhabricatorClient):
         return self._make_request("diffusion.tagsquery", params)
 
     def resolve_refs(
-        self, repository: str, refs: List[str], **kwargs
-    ) -> Dict[str, Any]:
+        self, repository: str, refs: list[str], **kwargs
+    ) -> dict[str, Any]:
         """
         Resolve references into stable, canonical identifiers.
 
@@ -270,8 +274,13 @@ class DiffusionClient(BasePhabricatorClient):
         return self._make_request("diffusion.resolverefs", params)
 
     def search_query(
-        self, repository: str, grep: str, path: str = None, commit: str = None, **kwargs
-    ) -> Dict[str, Any]:
+        self,
+        repository: str,
+        grep: str,
+        path: str | None = None,
+        commit: str | None = None,
+        **kwargs,
+    ) -> dict[str, Any]:
         """
         Search (grep) a repository at a specific path and commit.
 
@@ -295,8 +304,8 @@ class DiffusionClient(BasePhabricatorClient):
         return self._make_request("diffusion.searchquery", params)
 
     def blame_query(
-        self, repository: str, paths: List[str], commit: str = None, **kwargs
-    ) -> Dict[str, Any]:
+        self, repository: str, paths: list[str], commit: str | None = None, **kwargs
+    ) -> dict[str, Any]:
         """
         Get blame information for a list of paths.
 
@@ -318,7 +327,7 @@ class DiffusionClient(BasePhabricatorClient):
 
     def commit_parents_query(
         self, repository: str, commit: str, **kwargs
-    ) -> Dict[str, Any]:
+    ) -> dict[str, Any]:
         """
         Get the commit identifiers for a commit's parent or parents.
 
@@ -335,8 +344,8 @@ class DiffusionClient(BasePhabricatorClient):
         return self._make_request("diffusion.commitparentsquery", params)
 
     def exists_query(
-        self, repository: str, commit: str, path: str = None, **kwargs
-    ) -> Dict[str, Any]:
+        self, repository: str, commit: str, path: str | None = None, **kwargs
+    ) -> dict[str, Any]:
         """
         Determine if code exists in a version control system.
 

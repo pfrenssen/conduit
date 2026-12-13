@@ -1,11 +1,11 @@
 """Tests for validation utilities."""
 
 from conduit.utils.validation import (
-    TypeSafetyManager,
     RuntimeValidationClient,
+    TypeSafetyManager,
+    enable_type_safety,
     enable_type_safety_wrapper,
     get_type_safety_manager,
-    enable_type_safety,
     is_type_safety_enabled,
 )
 
@@ -198,11 +198,6 @@ class TestRuntimeValidationClient:
 
     def test_runtime_validation_client_initialization(self):
         """Test RuntimeValidationClient initialization."""
-        # We can't easily test this without a real BasePhabricatorClient
-        # but we can test that it expects the right parameter
-        try:
-            # This should fail because we're not passing a BasePhabricatorClient
-            RuntimeValidationClient(None)
-        except Exception:
-            # Expected to fail with some kind of error when trying to use the client
-            pass
+        # The constructor stores the client without validating it
+        client = RuntimeValidationClient(None)
+        assert client.base_client is None

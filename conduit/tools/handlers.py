@@ -1,11 +1,12 @@
+from collections.abc import Callable
 from functools import wraps
-from typing import Any, Callable, Dict
+from typing import Any
 
 from conduit.client import PhabricatorAPIError
 from conduit.utils import ErrorCode
 
 
-def _get_error_details(error: Exception) -> Dict[str, Any]:
+def _get_error_details(error: Exception) -> dict[str, Any]:
     """
     Get simplified error information based on exception type.
 
@@ -87,7 +88,7 @@ def handle_api_errors(func: Callable) -> Callable:
     """
 
     @wraps(func)
-    def wrapper(*args, **kwargs) -> Dict[str, Any]:
+    def wrapper(*args, **kwargs) -> dict[str, Any]:
         try:
             result = func(*args, **kwargs)
             # If the function returns a dict with 'success' key, return as-is
@@ -107,7 +108,7 @@ def handle_api_errors(func: Callable) -> Callable:
             if hasattr(e, "error_info") and e.error_info:
                 response["error_info"] = e.error_info
             return response
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001 - every tool error becomes a structured response
             error_details = _get_error_details(e)
             response = {
                 "success": False,

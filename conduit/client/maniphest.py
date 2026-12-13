@@ -1,4 +1,4 @@
-from typing import Any, Dict, List, Optional, Union
+from typing import Any
 
 from conduit.client.base import BasePhabricatorClient
 from conduit.client.types import (
@@ -20,12 +20,12 @@ from conduit.utils import (
 class ManiphestClient(BasePhabricatorClient):
     def search_tasks(
         self,
-        query_key: Optional[str] = None,
-        constraints: Optional[ManiphestSearchConstraints] = None,
-        attachments: Optional[ManiphestSearchAttachments] = None,
-        order: Optional[Union[str, List[str]]] = None,
-        before: Optional[str] = None,
-        after: Optional[str] = None,
+        query_key: str | None = None,
+        constraints: ManiphestSearchConstraints | None = None,
+        attachments: ManiphestSearchAttachments | None = None,
+        order: str | list[str] | None = None,
+        before: str | None = None,
+        after: str | None = None,
         limit: int = 100,
     ) -> ManiphestSearchResults:
         """
@@ -71,15 +71,15 @@ class ManiphestClient(BasePhabricatorClient):
     def create_task(
         self,
         title: str,
-        description: Optional[str] = "",
-        owner_phid: Optional[str] = None,
-        view_policy: Optional[Union[PHID, PolicyID]] = None,
-        edit_policy: Optional[Union[PHID, PolicyID]] = None,
-        cc_phids: Optional[List[PHID]] = None,
-        priority: Optional[int] = None,
-        project_phids: Optional[List[PHID]] = None,
-        auxiliary: Optional[Dict[str, Any]] = None,
-    ) -> Dict[str, Any]:
+        description: str | None = "",
+        owner_phid: str | None = None,
+        view_policy: PHID | PolicyID | None = None,
+        edit_policy: PHID | PolicyID | None = None,
+        cc_phids: list[PHID] | None = None,
+        priority: int | None = None,
+        project_phids: list[PHID] | None = None,
+        auxiliary: dict[str, Any] | None = None,
+    ) -> dict[str, Any]:
         """
         Create a new Maniphest task.
 
@@ -130,9 +130,9 @@ class ManiphestClient(BasePhabricatorClient):
 
     def edit_task(
         self,
-        object_identifier: Optional[Union[int, PHID, str]] = None,
-        transactions: Optional[List[ManiphestTaskTransaction]] = None,
-    ) -> Dict[str, Any]:
+        object_identifier: int | PHID | str | None = None,
+        transactions: list[ManiphestTaskTransaction] | None = None,
+    ) -> dict[str, Any]:
         """
         Create a new task or edit an existing one using the maniphest.edit endpoint.
 
@@ -157,7 +157,7 @@ class ManiphestClient(BasePhabricatorClient):
 
         return self._make_request("maniphest.edit", params)
 
-    def get_task_transactions(self, task_id: int) -> Dict[str, Any]:
+    def get_task_transactions(self, task_id: int) -> dict[str, Any]:
         """
         Get transaction history for a task.
 
@@ -173,7 +173,7 @@ class ManiphestClient(BasePhabricatorClient):
         self,
         task_phid: str,
         limit: int = 100,
-    ) -> Dict[str, Any]:
+    ) -> dict[str, Any]:
         """
         Search for transactions and comments for a specific task using modern API.
 
@@ -190,7 +190,7 @@ class ManiphestClient(BasePhabricatorClient):
         }
         return self._make_request("transaction.search", params)
 
-    def query_tasks(self, constraints: Dict[str, Any] = None) -> Dict[str, Any]:
+    def query_tasks(self, constraints: dict[str, Any] | None = None) -> dict[str, Any]:
         """
         Execute complex searches for Maniphest tasks (legacy method).
 
@@ -203,7 +203,7 @@ class ManiphestClient(BasePhabricatorClient):
         params = constraints or {}
         return self._make_request("maniphest.query", params)
 
-    def get_priority_info(self) -> Dict[str, Any]:
+    def get_priority_info(self) -> dict[str, Any]:
         """
         Read information about task priorities.
 
@@ -212,7 +212,7 @@ class ManiphestClient(BasePhabricatorClient):
         """
         return self._make_request("maniphest.priority.search")
 
-    def get_status_info(self) -> Dict[str, Any]:
+    def get_status_info(self) -> dict[str, Any]:
         """
         Read information about task statuses.
 
@@ -221,7 +221,7 @@ class ManiphestClient(BasePhabricatorClient):
         """
         return self._make_request("maniphest.status.search")
 
-    def query_statuses(self) -> Dict[str, Any]:
+    def query_statuses(self) -> dict[str, Any]:
         """
         Retrieve information about possible Maniphest task status values (legacy).
 
@@ -243,7 +243,7 @@ class ManiphestClient(BasePhabricatorClient):
 
     @staticmethod
     def create_owner_transaction(
-        owner_phid: Optional[PHID],
+        owner_phid: PHID | None,
     ) -> ManiphestTaskTransaction:
         """Create a transaction to update task owner."""
         return {"type": "owner", "value": owner_phid}
@@ -265,42 +265,42 @@ class ManiphestClient(BasePhabricatorClient):
 
     @staticmethod
     def create_projects_add_transaction(
-        project_phids: List[PHID],
+        project_phids: list[PHID],
     ) -> ManiphestTaskTransaction:
         """Create a transaction to add project tags."""
         return {"type": "projects.add", "value": project_phids}
 
     @staticmethod
     def create_projects_remove_transaction(
-        project_phids: List[PHID],
+        project_phids: list[PHID],
     ) -> ManiphestTaskTransaction:
         """Create a transaction to remove project tags."""
         return {"type": "projects.remove", "value": project_phids}
 
     @staticmethod
     def create_projects_set_transaction(
-        project_phids: List[PHID],
+        project_phids: list[PHID],
     ) -> ManiphestTaskTransaction:
         """Create a transaction to set project tags (overwriting current)."""
         return {"type": "projects.set", "value": project_phids}
 
     @staticmethod
     def create_subscribers_add_transaction(
-        user_phids: List[PHID],
+        user_phids: list[PHID],
     ) -> ManiphestTaskTransaction:
         """Create a transaction to add subscribers."""
         return {"type": "subscribers.add", "value": user_phids}
 
     @staticmethod
     def create_subscribers_remove_transaction(
-        user_phids: List[PHID],
+        user_phids: list[PHID],
     ) -> ManiphestTaskTransaction:
         """Create a transaction to remove subscribers."""
         return {"type": "subscribers.remove", "value": user_phids}
 
     @staticmethod
     def create_subscribers_set_transaction(
-        user_phids: List[PHID],
+        user_phids: list[PHID],
     ) -> ManiphestTaskTransaction:
         """Create a transaction to set subscribers (overwriting current)."""
         return {"type": "subscribers.set", "value": user_phids}
@@ -312,42 +312,42 @@ class ManiphestClient(BasePhabricatorClient):
 
     @staticmethod
     def create_parents_add_transaction(
-        parent_phids: List[PHID],
+        parent_phids: list[PHID],
     ) -> ManiphestTaskTransaction:
         """Create a transaction to add parent tasks."""
         return {"type": "parents.add", "value": parent_phids}
 
     @staticmethod
     def create_parents_remove_transaction(
-        parent_phids: List[PHID],
+        parent_phids: list[PHID],
     ) -> ManiphestTaskTransaction:
         """Create a transaction to remove parent tasks."""
         return {"type": "parents.remove", "value": parent_phids}
 
     @staticmethod
     def create_parents_set_transaction(
-        parent_phids: List[PHID],
+        parent_phids: list[PHID],
     ) -> ManiphestTaskTransaction:
         """Create a transaction to set parent tasks (overwriting current)."""
         return {"type": "parents.set", "value": parent_phids}
 
     @staticmethod
     def create_subtasks_add_transaction(
-        subtask_phids: List[PHID],
+        subtask_phids: list[PHID],
     ) -> ManiphestTaskTransaction:
         """Create a transaction to add subtasks."""
         return {"type": "subtasks.add", "value": subtask_phids}
 
     @staticmethod
     def create_subtasks_remove_transaction(
-        subtask_phids: List[PHID],
+        subtask_phids: list[PHID],
     ) -> ManiphestTaskTransaction:
         """Create a transaction to remove subtasks."""
         return {"type": "subtasks.remove", "value": subtask_phids}
 
     @staticmethod
     def create_subtasks_set_transaction(
-        subtask_phids: List[PHID],
+        subtask_phids: list[PHID],
     ) -> ManiphestTaskTransaction:
         """Create a transaction to set subtasks (overwriting current)."""
         return {"type": "subtasks.set", "value": subtask_phids}
@@ -355,8 +355,8 @@ class ManiphestClient(BasePhabricatorClient):
     @staticmethod
     def create_column_transaction(
         column_phid: PHID,
-        before_phid: Optional[PHID] = None,
-        after_phid: Optional[PHID] = None,
+        before_phid: PHID | None = None,
+        after_phid: PHID | None = None,
     ) -> ManiphestTaskTransaction:
         """
         Create a transaction to move task to a workboard column.
@@ -368,7 +368,7 @@ class ManiphestClient(BasePhabricatorClient):
         if not before_phid and not after_phid:
             return {"type": "column", "value": [column_phid]}
 
-        column_position: Dict[str, PHID] = {"columnPHID": column_phid}
+        column_position: dict[str, PHID] = {"columnPHID": column_phid}
 
         if before_phid:
             column_position["beforePHID"] = before_phid
@@ -404,7 +404,7 @@ class ManiphestClient(BasePhabricatorClient):
 
     # Helper methods for common search operations
     def search_open_tasks(
-        self, attachments: Optional[ManiphestSearchAttachments] = None, limit: int = 100
+        self, attachments: ManiphestSearchAttachments | None = None, limit: int = 100
     ) -> ManiphestSearchResults:
         """
         Search for open tasks using builtin query.
@@ -419,7 +419,7 @@ class ManiphestClient(BasePhabricatorClient):
         return self.search_tasks(query_key="open", attachments=attachments, limit=limit)
 
     def search_assigned_tasks(
-        self, attachments: Optional[ManiphestSearchAttachments] = None, limit: int = 100
+        self, attachments: ManiphestSearchAttachments | None = None, limit: int = 100
     ) -> ManiphestSearchResults:
         """
         Search for tasks assigned to the current user.
@@ -436,7 +436,7 @@ class ManiphestClient(BasePhabricatorClient):
         )
 
     def search_authored_tasks(
-        self, attachments: Optional[ManiphestSearchAttachments] = None, limit: int = 100
+        self, attachments: ManiphestSearchAttachments | None = None, limit: int = 100
     ) -> ManiphestSearchResults:
         """
         Search for tasks authored by the current user.
@@ -454,8 +454,8 @@ class ManiphestClient(BasePhabricatorClient):
 
     def search_tasks_by_status(
         self,
-        statuses: List[str],
-        attachments: Optional[ManiphestSearchAttachments] = None,
+        statuses: list[str],
+        attachments: ManiphestSearchAttachments | None = None,
         limit: int = 100,
     ) -> ManiphestSearchResults:
         """
@@ -475,8 +475,8 @@ class ManiphestClient(BasePhabricatorClient):
 
     def search_tasks_by_project(
         self,
-        projects: List[str],
-        attachments: Optional[ManiphestSearchAttachments] = None,
+        projects: list[str],
+        attachments: ManiphestSearchAttachments | None = None,
         limit: int = 100,
     ) -> ManiphestSearchResults:
         """
@@ -496,8 +496,8 @@ class ManiphestClient(BasePhabricatorClient):
 
     def search_tasks_by_assignee(
         self,
-        assignees: List[str],
-        attachments: Optional[ManiphestSearchAttachments] = None,
+        assignees: list[str],
+        attachments: ManiphestSearchAttachments | None = None,
         limit: int = 100,
     ) -> ManiphestSearchResults:
         """
@@ -518,7 +518,7 @@ class ManiphestClient(BasePhabricatorClient):
     def fulltext_search_tasks(
         self,
         query: str,
-        attachments: Optional[ManiphestSearchAttachments] = None,
+        attachments: ManiphestSearchAttachments | None = None,
         limit: int = 100,
     ) -> ManiphestSearchResults:
         """

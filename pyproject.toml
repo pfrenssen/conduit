@@ -39,14 +39,14 @@ Wiki = "https://github.com/mcpnow-io/conduit/wiki"
 [project.optional-dependencies]
 dev = [
     "flake8",
-    "pre-commit",
+    "prek",
     "pytest",
     "pytest-cov",
     "setuptools",
 ]
 test = [
     "flake8",
-    "pre-commit",
+    "prek",
     "pytest",
     "pytest-cov",
     "setuptools",

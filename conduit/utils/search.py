@@ -1,10 +1,10 @@
-from typing import Any, Dict, List, Optional
+from typing import Any
 
 
 def build_search_constraints(
-    constraints: Optional[Dict[str, Any]] = None,
+    constraints: dict[str, Any] | None = None,
     **kwargs,
-) -> Dict[str, Any]:
+) -> dict[str, Any]:
     """
     Build standardized search constraints from various inputs.
 
@@ -25,21 +25,21 @@ def build_search_constraints(
 
 
 def build_user_search_constraints(
-    ids: Optional[List[int]] = None,
-    phids: Optional[List[str]] = None,
-    usernames: Optional[List[str]] = None,
-    name_like: Optional[str] = None,
-    is_admin: Optional[bool] = None,
-    is_disabled: Optional[bool] = None,
-    is_bot: Optional[bool] = None,
-    is_mailing_list: Optional[bool] = None,
-    needs_approval: Optional[bool] = None,
-    mfa: Optional[bool] = None,
-    created_start: Optional[int] = None,
-    created_end: Optional[int] = None,
-    fulltext_query: Optional[str] = None,
+    ids: list[int] | None = None,
+    phids: list[str] | None = None,
+    usernames: list[str] | None = None,
+    name_like: str | None = None,
+    is_admin: bool | None = None,
+    is_disabled: bool | None = None,
+    is_bot: bool | None = None,
+    is_mailing_list: bool | None = None,
+    needs_approval: bool | None = None,
+    mfa: bool | None = None,
+    created_start: int | None = None,
+    created_end: int | None = None,
+    fulltext_query: str | None = None,
     **kwargs,
-) -> Dict[str, Any]:
+) -> dict[str, Any]:
     """
     Build user-specific search constraints.
 
@@ -98,21 +98,21 @@ def build_user_search_constraints(
 
 
 def build_task_search_constraints(
-    assigned: Optional[List[str]] = None,
-    author_phids: Optional[List[str]] = None,
-    statuses: Optional[List[str]] = None,
-    priorities: Optional[List[int]] = None,
-    projects: Optional[List[str]] = None,
-    subscribers: Optional[List[str]] = None,
-    fulltext_query: Optional[str] = None,
-    has_parents: Optional[bool] = None,
-    has_subtasks: Optional[bool] = None,
-    created_after: Optional[int] = None,
-    created_before: Optional[int] = None,
-    modified_after: Optional[int] = None,
-    modified_before: Optional[int] = None,
+    assigned: list[str] | None = None,
+    author_phids: list[str] | None = None,
+    statuses: list[str] | None = None,
+    priorities: list[int] | None = None,
+    projects: list[str] | None = None,
+    subscribers: list[str] | None = None,
+    fulltext_query: str | None = None,
+    has_parents: bool | None = None,
+    has_subtasks: bool | None = None,
+    created_after: int | None = None,
+    created_before: int | None = None,
+    modified_after: int | None = None,
+    modified_before: int | None = None,
     **kwargs,
-) -> Dict[str, Any]:
+) -> dict[str, Any]:
     """
     Build task-specific search constraints.
 
@@ -171,14 +171,14 @@ def build_task_search_constraints(
 
 
 def build_repository_search_constraints(
-    name_contains: Optional[str] = None,
-    vcs_type: Optional[str] = None,
-    status: Optional[str] = None,
-    callsigns: Optional[List[str]] = None,
-    names: Optional[List[str]] = None,
-    short_names: Optional[List[str]] = None,
+    name_contains: str | None = None,
+    vcs_type: str | None = None,
+    status: str | None = None,
+    callsigns: list[str] | None = None,
+    names: list[str] | None = None,
+    short_names: list[str] | None = None,
     **kwargs,
-) -> Dict[str, Any]:
+) -> dict[str, Any]:
     """
     Build repository-specific search constraints.
 

@@ -1,4 +1,4 @@
-from typing import Any, Dict, List
+from typing import Any
 
 from conduit.client.base import BasePhabricatorClient
 from conduit.utils import build_search_params, build_transaction_params
@@ -6,8 +6,8 @@ from conduit.utils import build_search_params, build_transaction_params
 
 class ProjectClient(BasePhabricatorClient):
     def search_projects(
-        self, constraints: Dict[str, Any] = None, limit: int = 100
-    ) -> Dict[str, Any]:
+        self, constraints: dict[str, Any] | None = None, limit: int = 100
+    ) -> dict[str, Any]:
         """
         Search for projects.
 
@@ -25,8 +25,8 @@ class ProjectClient(BasePhabricatorClient):
         return self._make_request("project.search", params)
 
     def edit_project(
-        self, transactions: List[Dict[str, Any]], object_identifier: str = None
-    ) -> Dict[str, Any]:
+        self, transactions: list[dict[str, Any]], object_identifier: str | None = None
+    ) -> dict[str, Any]:
         """
         Apply transactions to create a new project or edit an existing one.
 
@@ -44,8 +44,12 @@ class ProjectClient(BasePhabricatorClient):
         return self._make_request("project.edit", params)
 
     def create_project(
-        self, name: str, description: str = "", icon: str = None, color: str = None
-    ) -> Dict[str, Any]:
+        self,
+        name: str,
+        description: str = "",
+        icon: str | None = None,
+        color: str | None = None,
+    ) -> dict[str, Any]:
         """
         Create a new project.
 
@@ -70,8 +74,8 @@ class ProjectClient(BasePhabricatorClient):
         return self.edit_project(transactions)
 
     def search_columns(
-        self, constraints: Dict[str, Any] = None, limit: int = 100
-    ) -> Dict[str, Any]:
+        self, constraints: dict[str, Any] | None = None, limit: int = 100
+    ) -> dict[str, Any]:
         """
         Read information about workboard columns.
 
@@ -88,7 +92,9 @@ class ProjectClient(BasePhabricatorClient):
         )
         return self._make_request("project.column.search", params)
 
-    def query_projects(self, constraints: Dict[str, Any] = None) -> Dict[str, Any]:
+    def query_projects(
+        self, constraints: dict[str, Any] | None = None
+    ) -> dict[str, Any]:
         """
         Execute searches for Projects (legacy method).
 
@@ -102,8 +108,8 @@ class ProjectClient(BasePhabricatorClient):
         return self._make_request("project.query", params)
 
     def create_column(
-        self, project_phid: str, name: str, limit: int = None
-    ) -> Dict[str, Any]:
+        self, project_phid: str, name: str, limit: int | None = None
+    ) -> dict[str, Any]:
         """
         Create a new workboard column in a project.
 
@@ -127,8 +133,8 @@ class ProjectClient(BasePhabricatorClient):
         return self._make_request("project.column.create", params)
 
     def edit_column(
-        self, column_phid: str, transactions: List[Dict[str, Any]]
-    ) -> Dict[str, Any]:
+        self, column_phid: str, transactions: list[dict[str, Any]]
+    ) -> dict[str, Any]:
         """
         Edit an existing workboard column.
 
@@ -144,7 +150,7 @@ class ProjectClient(BasePhabricatorClient):
         )
         return self._make_request("project.column.edit", params)
 
-    def delete_column(self, column_phid: str) -> Dict[str, Any]:
+    def delete_column(self, column_phid: str) -> dict[str, Any]:
         """
         Delete a workboard column.
 
@@ -158,7 +164,7 @@ class ProjectClient(BasePhabricatorClient):
         return self._make_request("project.column.delete", params)
 
     # Convenience methods for common column operations
-    def update_column_name(self, column_phid: str, new_name: str) -> Dict[str, Any]:
+    def update_column_name(self, column_phid: str, new_name: str) -> dict[str, Any]:
         """
         Update the name of a workboard column.
 
@@ -172,7 +178,7 @@ class ProjectClient(BasePhabricatorClient):
         transactions = [{"type": "name", "value": new_name}]
         return self.edit_column(column_phid, transactions)
 
-    def update_column_limit(self, column_phid: str, limit: int) -> Dict[str, Any]:
+    def update_column_limit(self, column_phid: str, limit: int) -> dict[str, Any]:
         """
         Update the task limit of a workboard column.
 

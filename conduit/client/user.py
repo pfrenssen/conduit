@@ -1,13 +1,10 @@
-from typing import List, Optional, Union
-
+from conduit.client.base import BasePhabricatorClient
 from conduit.client.types import (
     UserInfo,
     UserSearchAttachments,
     UserSearchConstraints,
     UserSearchResults,
 )
-from conduit.client.base import BasePhabricatorClient
-
 from conduit.utils import build_search_params
 
 
@@ -23,12 +20,12 @@ class UserClient(BasePhabricatorClient):
 
     def search(
         self,
-        query_key: Optional[str] = None,
-        constraints: Optional[UserSearchConstraints] = None,
-        attachments: Optional[UserSearchAttachments] = None,
-        order: Optional[Union[str, List[str]]] = None,
-        before: Optional[str] = None,
-        after: Optional[str] = None,
+        query_key: str | None = None,
+        constraints: UserSearchConstraints | None = None,
+        attachments: UserSearchAttachments | None = None,
+        order: str | list[str] | None = None,
+        before: str | None = None,
+        after: str | None = None,
         limit: int = 100,
     ) -> UserSearchResults:
         """

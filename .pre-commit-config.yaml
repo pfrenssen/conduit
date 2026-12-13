@@ -1,10 +1,19 @@
 repos:
-  - repo: https://github.com/astral-sh/ruff-pre-commit
-    rev: v0.12.10
+  # Ruff is not pinned: uvx runs its latest release on every run.
+  - repo: local
     hooks:
       - id: ruff-check
-        args: [--fix]
+        name: ruff check
+        entry: uvx ruff@latest check --fix
+        language: system
+        types_or: [python, pyi]
+        require_serial: true
       - id: ruff-format
+        name: ruff format
+        entry: uvx ruff@latest format
+        language: system
+        types_or: [python, pyi, markdown]
+        require_serial: true
 
   - repo: https://github.com/PyCQA/bandit
     rev: 1.8.6

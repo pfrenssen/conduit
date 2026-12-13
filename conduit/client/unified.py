@@ -2,7 +2,7 @@ import hashlib
 import json
 import time
 from functools import wraps
-from typing import Any, Dict, Optional
+from typing import Any
 
 import httpx
 from httpx import Limits, Timeout
@@ -34,7 +34,7 @@ class ClientConfig:
         connect_timeout: float = 10.0,
         read_timeout: float = 30.0,
         write_timeout: float = 30.0,
-        pool_limits: Optional[Limits] = None,
+        pool_limits: Limits | None = None,
         max_retries: int = 3,
         retry_delay: float = 1.0,
         retry_backoff: float = 2.0,
@@ -80,10 +80,10 @@ class RequestCache:
         self,
         method: str,
         url: str,
-        params: dict = None,
-        data: dict = None,
+        params: dict | None = None,
+        data: dict | None = None,
         json_payload: Any = None,
-        extra: Optional[Dict[str, Any]] = None,
+        extra: dict[str, Any] | None = None,
     ):
         """Generate cache key from request parameters."""
         key_parts = [
@@ -97,7 +97,7 @@ class RequestCache:
         key_data = "|".join(key_parts)
         return hashlib.md5(key_data.encode()).hexdigest()
 
-    def get(self, key: str) -> Optional[Any]:
+    def get(self, key: str) -> Any | None:
         """Get cached response if still valid."""
         if key in self._cache:
             cached_data, timestamp = self._cache[key]
@@ -188,7 +188,7 @@ def cached_request(ttl: int = 300):
             cache_ttl = ttl
 
             if instance is not None and hasattr(instance, "config"):
-                config = getattr(instance, "config")
+                config = instance.config
                 cache_enabled = getattr(config, "enable_cache", True)
                 cache_ttl = getattr(config, "cache_ttl", ttl)
 
@@ -237,7 +237,7 @@ def cached_request(ttl: int = 300):
     return decorator
 
 
-class EnhancedPhabricatorClient(object):
+class EnhancedPhabricatorClient:
     """Enhanced Phabricator client with improved HTTP configuration."""
 
     def __init__(
@@ -325,7 +325,7 @@ class EnhancedPhabricatorClient(object):
         """Clear all cached requests."""
         _request_cache.clear()
 
-    def get_stats(self) -> Dict[str, Any]:
+    def get_stats(self) -> dict[str, Any]:
         """Get client statistics and configuration."""
         return {
             "config": {
@@ -355,15 +355,15 @@ class EnhancedPhabricatorClient(object):
             self.http_client.close()
 
 
-class PhabricatorClient(object):
+class PhabricatorClient:
     """Backward-compatible Phabricator client with enhanced configuration."""
 
     def __init__(
         self,
         api_url: str,
         api_token: str,
-        proxy: Optional[str] = None,
-        disable_cert_verify: Optional[bool] = False,
+        proxy: str | None = None,
+        disable_cert_verify: bool | None = False,
         timeout: float = 30.0,
         max_retries: int = 3,
         enable_cache: bool = True,
@@ -417,7 +417,7 @@ class PhabricatorClient(object):
         self.flag = FlagClient(api_url, api_token, self.http_client)
         self.phid = PhidClient(api_url, api_token, self.http_client)
 
-    def get_stats(self) -> Dict[str, Any]:
+    def get_stats(self) -> dict[str, Any]:
         """Get client statistics if enhanced features are enabled."""
         if self._is_enhanced:
             return self._enhanced_client.get_stats()

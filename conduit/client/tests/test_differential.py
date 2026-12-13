@@ -50,7 +50,7 @@ index 0000000..8b13789
                 if "object" in revision_result:
                     self.test_revision_id = revision_result["object"]["id"]
 
-        except Exception as e:
+        except PhabricatorAPIError as e:
             print(f"Failed to create test data: {e}")
 
     def test_search_revisions(self):

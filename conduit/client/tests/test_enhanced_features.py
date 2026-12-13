@@ -9,13 +9,12 @@ from unittest.mock import Mock
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "..", "src"))
 
 from conduit.client.base import BasePhabricatorClient
-from conduit.utils import RuntimeValidationClient
 from conduit.client.unified import (
     ClientConfig,
     PhabricatorClient,
 )
 from conduit.main_tools import handle_api_errors, register_tools
-from conduit.utils import ErrorCode
+from conduit.utils import ErrorCode, RuntimeValidationClient
 
 
 class TestNewFeatures(unittest.TestCase):
@@ -126,11 +125,8 @@ class TestNewFeatures(unittest.TestCase):
         mock_get_client_func = Mock()
         mock_get_client_func.return_value = self.mock_client
 
-        # This should not raise an exception
-        try:
-            register_tools(self.mock_mcp, mock_get_client_func)
-        except Exception as e:
-            self.fail(f"register_tools raised an exception: {e}")
+        # An exception fails the test
+        register_tools(self.mock_mcp, mock_get_client_func)
 
     def test_token_optimization_decorator(self):
         """Test token optimization functionality."""
@@ -184,8 +180,8 @@ class TestNewFeatures(unittest.TestCase):
     def test_error_details_function(self):
         """Test _get_error_details function."""
 
-        from conduit.utils import ErrorCode
         from conduit.tools.handlers import _get_error_details
+        from conduit.utils import ErrorCode
 
         # Test network error
         network_error = ConnectionError("Network failed")
@@ -226,7 +222,7 @@ class TestFeatureIntegration(unittest.TestCase):
         @handle_api_errors
         def test_function_with_types(data: dict) -> dict:
             if not isinstance(data, dict):
-                raise ValueError("Expected dict")
+                raise ValueError("Expected dict")  # noqa: TRY004 - tests the ValueError mapping
             return {"result": data}
 
         # Test with valid data

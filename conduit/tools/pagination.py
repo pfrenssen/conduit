@@ -1,7 +1,7 @@
 from typing import Any
 
 
-def _add_pagination_metadata(result: dict, cursor: dict = None) -> dict:
+def _add_pagination_metadata(result: dict, cursor: dict | None = None) -> dict:
     """
     Add pagination metadata to search results.
 
@@ -22,7 +22,7 @@ def _add_pagination_metadata(result: dict, cursor: dict = None) -> dict:
     return result
 
 
-def _apply_smart_pagination(data: list[Any], limit: int = None) -> dict:
+def _apply_smart_pagination(data: list[Any], limit: int | None = None) -> dict:
     """
     Apply smart pagination to data with token optimization.
 

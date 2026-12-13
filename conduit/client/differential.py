@@ -1,4 +1,4 @@
-from typing import Any, Dict, List
+from typing import Any
 
 from conduit.client.base import BasePhabricatorClient
 from conduit.utils import (
@@ -11,14 +11,14 @@ from conduit.utils import (
 class DifferentialClient(BasePhabricatorClient):
     def search_revisions(
         self,
-        query_key: str = None,
-        constraints: Dict[str, Any] = None,
-        attachments: Dict[str, bool] = None,
-        order: str = None,
-        before: str = None,
-        after: str = None,
+        query_key: str | None = None,
+        constraints: dict[str, Any] | None = None,
+        attachments: dict[str, bool] | None = None,
+        order: str | None = None,
+        before: str | None = None,
+        after: str | None = None,
         limit: int = 100,
-    ) -> Dict[str, Any]:
+    ) -> dict[str, Any]:
         """
         Search for Differential revisions using the modern search API.
 
@@ -46,8 +46,8 @@ class DifferentialClient(BasePhabricatorClient):
         return self._make_request("differential.revision.search", params)
 
     def edit_revision(
-        self, transactions: List[Dict[str, Any]], object_identifier: str = None
-    ) -> Dict[str, Any]:
+        self, transactions: list[dict[str, Any]], object_identifier: str | None = None
+    ) -> dict[str, Any]:
         """
         Apply transactions to create or update a revision.
 
@@ -66,14 +66,14 @@ class DifferentialClient(BasePhabricatorClient):
 
     def search_diffs(
         self,
-        query_key: str = None,
-        constraints: Dict[str, Any] = None,
-        attachments: Dict[str, bool] = None,
-        order: str = None,
-        before: str = None,
-        after: str = None,
+        query_key: str | None = None,
+        constraints: dict[str, Any] | None = None,
+        attachments: dict[str, bool] | None = None,
+        order: str | None = None,
+        before: str | None = None,
+        after: str | None = None,
         limit: int = 100,
-    ) -> Dict[str, Any]:
+    ) -> dict[str, Any]:
         """
         Search for Differential diffs using the modern search API.
 
@@ -102,14 +102,14 @@ class DifferentialClient(BasePhabricatorClient):
 
     def search_changesets(
         self,
-        query_key: str = None,
-        constraints: Dict[str, Any] = None,
-        attachments: Dict[str, bool] = None,
-        order: str = None,
-        before: str = None,
-        after: str = None,
+        query_key: str | None = None,
+        constraints: dict[str, Any] | None = None,
+        attachments: dict[str, bool] | None = None,
+        order: str | None = None,
+        before: str | None = None,
+        after: str | None = None,
         limit: int = 100,
-    ) -> Dict[str, Any]:
+    ) -> dict[str, Any]:
         """
         Search for Differential changesets using the modern search API.
 
@@ -138,11 +138,11 @@ class DifferentialClient(BasePhabricatorClient):
 
     def create_diff(
         self,
-        changes: List[Dict[str, Any]],
+        changes: list[dict[str, Any]],
         source_control_system: str = "git",
         source_control_path: str = "/",
-        source_control_base_revision: str = None,
-    ) -> Dict[str, Any]:
+        source_control_base_revision: str | None = None,
+    ) -> dict[str, Any]:
         """
         Create a new Differential diff.
 
@@ -170,7 +170,9 @@ class DifferentialClient(BasePhabricatorClient):
 
         return self._make_request("differential.creatediff", params)
 
-    def create_raw_diff(self, diff: str, repository_phid: str = None) -> Dict[str, Any]:
+    def create_raw_diff(
+        self, diff: str, repository_phid: str | None = None
+    ) -> dict[str, Any]:
         """
         Create a new Differential diff from a raw diff source.
 
@@ -201,8 +203,8 @@ class DifferentialClient(BasePhabricatorClient):
         return result
 
     def get_commit_message(
-        self, revision_id: int = None, diff_id: int = None
-    ) -> Dict[str, Any]:
+        self, revision_id: int | None = None, diff_id: int | None = None
+    ) -> dict[str, Any]:
         """
         Retrieve Differential commit messages or message templates.
 
@@ -221,7 +223,7 @@ class DifferentialClient(BasePhabricatorClient):
 
         return self._make_request("differential.getcommitmessage", params)
 
-    def get_commit_paths(self, revision_id: int) -> List[str]:
+    def get_commit_paths(self, revision_id: int) -> list[str]:
         """
         Query which paths should be included when committing a revision.
 
@@ -236,7 +238,7 @@ class DifferentialClient(BasePhabricatorClient):
         )
         return result
 
-    def parse_commit_message(self, corpus: str) -> Dict[str, Any]:
+    def parse_commit_message(self, corpus: str) -> dict[str, Any]:
         """
         Parse commit messages for Differential fields.
 
@@ -248,7 +250,7 @@ class DifferentialClient(BasePhabricatorClient):
         """
         return self._make_request("differential.parsecommitmessage", {"corpus": corpus})
 
-    def set_diff_property(self, diff_id: int, name: str, data: Any) -> Dict[str, Any]:
+    def set_diff_property(self, diff_id: int, name: str, data: Any) -> dict[str, Any]:
         """
         Attach properties to Differential diffs.
 
@@ -267,7 +269,7 @@ class DifferentialClient(BasePhabricatorClient):
 
     def add_comment(
         self, revision_id: int, message: str = "", action: str = "comment"
-    ) -> Dict[str, Any]:
+    ) -> dict[str, Any]:
         """
         Add a comment to a Differential revision (legacy method).
 
@@ -291,7 +293,7 @@ class DifferentialClient(BasePhabricatorClient):
         line_number: int,
         content: str,
         is_new: bool = True,
-    ) -> Dict[str, Any]:
+    ) -> dict[str, Any]:
         """
         Add an inline comment to a Differential revision.
 
@@ -316,7 +318,7 @@ class DifferentialClient(BasePhabricatorClient):
             },
         )
 
-    def close_revision(self, revision_id: int) -> Dict[str, Any]:
+    def close_revision(self, revision_id: int) -> dict[str, Any]:
         """
         Close a Differential revision (legacy method).
 
@@ -330,18 +332,18 @@ class DifferentialClient(BasePhabricatorClient):
 
     def query_revisions(
         self,
-        ids: List[int] = None,
-        phids: List[str] = None,
-        authors: List[str] = None,
-        reviewers: List[str] = None,
-        paths: List[str] = None,
-        commit_hashes: List[str] = None,
-        status: str = None,
-        order: str = None,
-        limit: int = None,
-        offset: int = None,
+        ids: list[int] | None = None,
+        phids: list[str] | None = None,
+        authors: list[str] | None = None,
+        reviewers: list[str] | None = None,
+        paths: list[str] | None = None,
+        commit_hashes: list[str] | None = None,
+        status: str | None = None,
+        order: str | None = None,
+        limit: int | None = None,
+        offset: int | None = None,
         **kwargs,
-    ) -> Dict[str, Any]:
+    ) -> dict[str, Any]:
         """
         Query Differential revisions which match certain criteria (legacy method).
 
@@ -389,11 +391,11 @@ class DifferentialClient(BasePhabricatorClient):
 
     def query_diffs(
         self,
-        ids: List[int] = None,
-        phids: List[str] = None,
-        revision_ids: List[int] = None,
+        ids: list[int] | None = None,
+        phids: list[str] | None = None,
+        revision_ids: list[int] | None = None,
         **kwargs,
-    ) -> Dict[str, Any]:
+    ) -> dict[str, Any]:
         """
         Query differential diffs which match certain criteria (legacy method).
 
@@ -419,8 +421,12 @@ class DifferentialClient(BasePhabricatorClient):
         return self._make_request("differential.querydiffs", params)
 
     def update_revision(
-        self, revision_id: int, diff_id: int = None, message: str = None, **kwargs
-    ) -> Dict[str, Any]:
+        self,
+        revision_id: int,
+        diff_id: int | None = None,
+        message: str | None = None,
+        **kwargs,
+    ) -> dict[str, Any]:
         """
         Update a Differential revision (legacy method).
 
@@ -447,12 +453,12 @@ class DifferentialClient(BasePhabricatorClient):
         self,
         diff_id: int,
         title: str,
-        summary: str = None,
-        test_plan: str = None,
-        reviewers: List[str] = None,
-        cc: List[str] = None,
+        summary: str | None = None,
+        test_plan: str | None = None,
+        reviewers: list[str] | None = None,
+        cc: list[str] | None = None,
         **kwargs,
-    ) -> Dict[str, Any]:
+    ) -> dict[str, Any]:
         """
         Create a new Differential revision (legacy method).
 

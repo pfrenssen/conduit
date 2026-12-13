@@ -1,5 +1,5 @@
 import json
-from typing import Any, Dict, List, Optional
+from typing import Any
 
 
 class PhabricatorAPIError(Exception):
@@ -8,15 +8,15 @@ class PhabricatorAPIError(Exception):
     def __init__(
         self,
         message: str,
-        error_code: Optional[str] = None,
-        error_info: Optional[str] = None,
+        error_code: str | None = None,
+        error_info: str | None = None,
     ):
         self.error_code = error_code
         self.error_info = error_info
         super().__init__(message)
 
 
-def process_api_response(response: Dict[str, Any]) -> Dict[str, Any]:
+def process_api_response(response: dict[str, Any]) -> dict[str, Any]:
     """
     Process API response and handle errors consistently.
 
@@ -40,7 +40,7 @@ def process_api_response(response: Dict[str, Any]) -> Dict[str, Any]:
 
 
 def validate_response_structure(
-    response: Dict[str, Any], expected_keys: Optional[List[str]] = None
+    response: dict[str, Any], expected_keys: list[str] | None = None
 ) -> bool:
     """
     Validate that the response has the expected structure.
@@ -61,7 +61,7 @@ def validate_response_structure(
     return True
 
 
-def extract_data_from_response(response: Dict[str, Any], data_key: str = "data") -> Any:
+def extract_data_from_response(response: dict[str, Any], data_key: str = "data") -> Any:
     """
     Extract data from a standardized response structure.
 
@@ -78,7 +78,7 @@ def extract_data_from_response(response: Dict[str, Any], data_key: str = "data")
     return response.get(data_key)
 
 
-def safe_json_loads(json_str: str) -> Dict[str, Any]:
+def safe_json_loads(json_str: str) -> dict[str, Any]:
     """
     Safely load JSON string with error handling.
 
@@ -94,12 +94,12 @@ def safe_json_loads(json_str: str) -> Dict[str, Any]:
     try:
         return json.loads(json_str)
     except json.JSONDecodeError as e:
-        raise ValueError(f"Invalid JSON response: {str(e)}")
+        raise ValueError(f"Invalid JSON response: {e!s}")
 
 
 def format_error_response(
-    error: Exception, context: Optional[str] = None
-) -> Dict[str, Any]:
+    error: Exception, context: str | None = None
+) -> dict[str, Any]:
     """
     Format a consistent error response.
 

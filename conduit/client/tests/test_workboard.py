@@ -11,8 +11,8 @@ This module tests the Workboard functionality that currently works:
 import time
 import unittest
 
-from conduit.client.project import ProjectClient
 from conduit.client.maniphest import ManiphestClient
+from conduit.client.project import ProjectClient
 
 
 class TestWorkboardExistingFeatures(unittest.TestCase):

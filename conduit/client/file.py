@@ -1,4 +1,4 @@
-from typing import Any, Dict
+from typing import Any
 
 from conduit.client.base import BasePhabricatorClient, PhabricatorAPIError
 from conduit.utils import build_search_params
@@ -6,8 +6,8 @@ from conduit.utils import build_search_params
 
 class FileClient(BasePhabricatorClient):
     def search_files(
-        self, constraints: Dict[str, Any] = None, limit: int = 100
-    ) -> Dict[str, Any]:
+        self, constraints: dict[str, Any] | None = None, limit: int = 100
+    ) -> dict[str, Any]:
         """
         Read information about files.
 
@@ -24,7 +24,7 @@ class FileClient(BasePhabricatorClient):
         )
         return self._make_request("file.search", params)
 
-    def get_file_info(self, file_phid: str) -> Dict[str, Any]:
+    def get_file_info(self, file_phid: str) -> dict[str, Any]:
         """
         Get information about a file.
 
@@ -44,8 +44,8 @@ class FileClient(BasePhabricatorClient):
             raise PhabricatorAPIError(f"File {file_phid} not found")
 
     def allocate_file(
-        self, name: str, length: int, content_hash: str = None
-    ) -> Dict[str, Any]:
+        self, name: str, length: int, content_hash: str | None = None
+    ) -> dict[str, Any]:
         """
         Prepare to upload a file.
 
@@ -63,7 +63,7 @@ class FileClient(BasePhabricatorClient):
 
         return self._make_request("file.allocate", params)
 
-    def upload_file(self, data: bytes, name: str = None) -> Dict[str, Any]:
+    def upload_file(self, data: bytes, name: str | None = None) -> dict[str, Any]:
         """
         Upload a file to the server.
 
@@ -82,7 +82,7 @@ class FileClient(BasePhabricatorClient):
 
     def upload_chunk(
         self, file_phid: str, byte_start: int, data: bytes
-    ) -> Dict[str, Any]:
+    ) -> dict[str, Any]:
         """
         Upload a chunk of file data to the server.
 
@@ -99,7 +99,7 @@ class FileClient(BasePhabricatorClient):
             {"filePHID": file_phid, "byteStart": byte_start, "data": data},
         )
 
-    def query_chunks(self, file_phid: str) -> Dict[str, Any]:
+    def query_chunks(self, file_phid: str) -> dict[str, Any]:
         """
         Get information about file chunks.
 
@@ -111,7 +111,7 @@ class FileClient(BasePhabricatorClient):
         """
         return self._make_request("file.querychunks", {"filePHID": file_phid})
 
-    def download_file(self, file_phid: str) -> Dict[str, Any]:
+    def download_file(self, file_phid: str) -> dict[str, Any]:
         """
         Download a file from the server.
 
@@ -124,8 +124,8 @@ class FileClient(BasePhabricatorClient):
         return self._make_request("file.download", {"phid": file_phid})
 
     def get_file_info_legacy(
-        self, file_id: int = None, file_phid: str = None
-    ) -> Dict[str, Any]:
+        self, file_id: int | None = None, file_phid: str | None = None
+    ) -> dict[str, Any]:
         """
         Get information about a file (legacy method).
 

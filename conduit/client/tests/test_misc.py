@@ -4,13 +4,13 @@ from unittest.mock import patch
 
 from conduit.client.misc import (
     ConduitClient,
+    FlagClient,
     HarbormasterClient,
+    MacroClient,
     PasteClient,
+    PhidClient,
     PhrictionClient,
     RemarkupClient,
-    MacroClient,
-    FlagClient,
-    PhidClient,
 )
 
 
