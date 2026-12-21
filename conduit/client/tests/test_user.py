@@ -1,15 +1,15 @@
 from unittest import TestCase
 
 from conduit.client.types import UserInfo, UserSearchAttachments, UserSearchConstraints
-from conduit.client.user import UserClient
-from conduit.conduit import get_config
+from conduit.client.unified import PhabricatorClient
+from conduit.conduit import PhabricatorConfig
 
 
 class TestUserClient(TestCase):
     def setUp(self):
         super().setUp()
-        config = get_config()
-        self.cli = UserClient(config.url, config.token)
+        config = PhabricatorConfig(require_token=False)
+        self.cli = PhabricatorClient(config.url, config.token).user
 
         # Get current user info for reference
         self.user: UserInfo = self.cli.whoami()

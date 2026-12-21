@@ -11,8 +11,7 @@ This module tests the Workboard functionality that currently works:
 import time
 import unittest
 
-from conduit.client.maniphest import ManiphestClient
-from conduit.client.project import ProjectClient
+from conduit.client.unified import PhabricatorClient
 
 
 class TestWorkboardExistingFeatures(unittest.TestCase):
@@ -29,8 +28,8 @@ class TestWorkboardExistingFeatures(unittest.TestCase):
         if not api_token:
             self.skipTest("PHABRICATOR_TOKEN environment variable not set")
 
-        self.project_client = ProjectClient(api_url, api_token)
-        self.maniphest_client = ManiphestClient(api_url, api_token)
+        self.project_client = PhabricatorClient(api_url, api_token).project
+        self.maniphest_client = PhabricatorClient(api_url, api_token).maniphest
         self.test_project_prefix = f"workboard_test_{int(time.time())}"
 
     def test_column_search_functionality(self):

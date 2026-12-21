@@ -13,7 +13,7 @@ from unittest.mock import MagicMock, Mock, patch
 
 from conduit.client.base import PhabricatorAPIError
 from conduit.client.unified import PhabricatorClient
-from conduit.conduit import get_config
+from conduit.conduit import PhabricatorConfig
 from conduit.main_tools import register_tools
 
 
@@ -22,7 +22,7 @@ class TestMCPTools(unittest.TestCase):
 
     def setUp(self):
         """Set up test fixtures."""
-        self.config = get_config()
+        self.config = PhabricatorConfig(require_token=False)
         self.client = PhabricatorClient(self.config.url, self.config.token)
 
         # Create test data for testing
@@ -506,7 +506,7 @@ class TestTaskCustomFields(unittest.TestCase):
     """
 
     def setUp(self):
-        config = get_config()
+        config = PhabricatorConfig(require_token=False)
         self.client = PhabricatorClient(config.url, config.token)
         self.tools = _capture_tools(lambda: self.client)
 
@@ -637,7 +637,7 @@ class TestTextFormat(unittest.TestCase):
 
     def test_phorge_stores_joined_description(self):
         """Phorge stores the joined text."""
-        config = get_config()
+        config = PhabricatorConfig(require_token=False)
         client = PhabricatorClient(config.url, config.token)
         result = _capture_tools(lambda: client)["pha_task_create"](
             title="Task in Markdown", description=self.WRAPPED, format="markdown"

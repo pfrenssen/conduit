@@ -22,7 +22,6 @@ from conduit.client.types import (
 )
 from conduit.client.unified import PhabricatorClient
 from conduit.tools.handlers import handle_api_errors
-from conduit.tools.optimization import optimize_token_usage
 from conduit.tools.pagination import _add_pagination_metadata
 from conduit.utils import join_soft_line_breaks
 
@@ -89,7 +88,6 @@ def register_tools(
 
     @mcp.tool()
     @handle_api_errors
-    @optimize_token_usage
     def pha_user_search(
         query_key: str = "",
         ids: list[int] | None = None,
@@ -187,9 +185,6 @@ def register_tools(
             order=order or None,
             limit=limit,
         )
-
-        # Add pagination metadata
-        result = _add_pagination_metadata(result, result.get("cursor"))
 
         return {"success": True, "users": result["data"], "cursor": result["cursor"]}
 
@@ -392,7 +387,6 @@ def register_tools(
 
     @mcp.tool()
     @handle_api_errors
-    @optimize_token_usage
     def pha_task_get_transactions(task_id: str) -> dict:
         """
         Get transaction history for a Phabricator task, including comments.
@@ -523,7 +517,6 @@ def register_tools(
 
     @mcp.tool()
     @handle_api_errors
-    @optimize_token_usage
     def pha_task_search_advanced(
         query_key: str = "",
         assigned: list[str] | None = None,
@@ -684,7 +677,6 @@ def register_tools(
 
     @mcp.tool()
     @handle_api_errors
-    @optimize_token_usage
     def pha_repository_search(
         constraints: dict[str, Any] | None = None,
         limit: int = 50,
@@ -823,7 +815,6 @@ def register_tools(
 
     @mcp.tool()
     @handle_api_errors
-    @optimize_token_usage
     def pha_repository_browse(
         repository: str,
         path: str = "/",
@@ -907,7 +898,6 @@ def register_tools(
 
     @mcp.tool()
     @handle_api_errors
-    @optimize_token_usage
     def pha_repository_history(
         repository: str,
         path: str = "",
@@ -1091,7 +1081,6 @@ def register_tools(
 
     @mcp.tool()
     @handle_api_errors
-    @optimize_token_usage
     def pha_diff_search(
         author: str = "",
         reviewer: str = "",
@@ -1343,7 +1332,6 @@ def register_tools(
 
     @mcp.tool()
     @handle_api_errors
-    @optimize_token_usage
     def pha_project_search(
         query_key: str = "",
         ids: list[int] | None = None,
@@ -1596,7 +1584,6 @@ def register_tools(
 
     @mcp.tool()
     @handle_api_errors
-    @optimize_token_usage
     def pha_workboard_search_columns(
         project_phids: list[str] | None = None,
         phids: list[str] | None = None,
@@ -1678,7 +1665,6 @@ def register_tools(
 
     @mcp.tool()
     @handle_api_errors
-    @optimize_token_usage
     def pha_workboard_search_tasks_by_column(
         column_phid: str,
         limit: int = 100,

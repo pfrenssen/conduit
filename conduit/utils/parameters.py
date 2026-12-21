@@ -9,7 +9,6 @@ def build_search_params(
     before: str | None = None,
     after: str | None = None,
     limit: int = 100,
-    **kwargs,
 ) -> dict[str, Any]:
     """
     Build standardized search parameters for Phabricator API calls.
@@ -22,7 +21,6 @@ def build_search_params(
         before: Cursor for previous page
         after: Cursor for next page
         limit: Maximum number of results to return
-        **kwargs: Additional search parameters
 
     Returns:
         Dictionary of built search parameters
@@ -49,16 +47,12 @@ def build_search_params(
     if after:
         params["after"] = after
 
-    # Add any additional parameters
-    params.update(kwargs)
-
     return params
 
 
 def build_transaction_params(
     transactions: list[dict[str, Any]],
     object_identifier: str | None = None,
-    **kwargs,
 ) -> dict[str, Any]:
     """
     Build standardized transaction parameters for Phabricator API calls.
@@ -66,7 +60,6 @@ def build_transaction_params(
     Args:
         transactions: List of transaction objects
         object_identifier: Existing object identifier to update
-        **kwargs: Additional transaction parameters
 
     Returns:
         Dictionary of built transaction parameters
@@ -81,9 +74,6 @@ def build_transaction_params(
             **{k: v for k, v in flatten_params(transactions, "transactions")},
             **params,
         }
-
-    # Add any additional parameters
-    params.update(kwargs)
 
     return params
 

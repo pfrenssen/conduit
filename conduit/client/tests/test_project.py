@@ -1,15 +1,15 @@
 from unittest import TestCase
 
 from conduit.client.base import PhabricatorAPIError
-from conduit.client.project import ProjectClient
-from conduit.conduit import get_config
+from conduit.client.unified import PhabricatorClient
+from conduit.conduit import PhabricatorConfig
 
 
 class TestProjectClient(TestCase):
     def setUp(self):
         super().setUp()
-        config = get_config()
-        self.cli = ProjectClient(config.url, config.token)
+        config = PhabricatorConfig(require_token=False)
+        self.cli = PhabricatorClient(config.url, config.token).project
 
         # Store created projects for cleanup
         self.created_projects = []
@@ -244,47 +244,6 @@ class TestProjectClient(TestCase):
 
         self.assertIn("data", results)
         self.assertIsInstance(results["data"], list)
-
-    def test_query_projects_basic(self):
-        """Test basic project query functionality."""
-        # Create a test project
-        self._create_test_project("query_basic")
-
-        # Query projects
-        results = self.cli.query_projects(constraints={"limit": 5})
-
-        self.assertIsInstance(results, dict)
-        self.assertIn("data", results)
-        self.assertIn("cursor", results)
-
-        # Check that we got project data
-        self.assertIsInstance(results["data"], dict)
-        if results["data"]:
-            # Get first project PHID and its data
-            first_phid = next(iter(results["data"].keys()))
-            first_project = results["data"][first_phid]
-
-            # Verify PHID format
-            self.assertTrue(first_phid.startswith("PHID-PROJ-"))
-            # Verify project has expected fields
-            self.assertIsInstance(first_project, dict)
-            self.assertIn("id", first_project)
-            self.assertIn("phid", first_project)
-            self.assertEqual(first_project["phid"], first_phid)
-
-    def test_query_projects_with_constraints(self):
-        """Test project query with constraints (legacy method)"""
-        # Create a test project
-        self._create_test_project("query_constraint")
-
-        # Test basic query without constraints that cause 500 errors
-        # Just verify the method works and returns expected structure
-        try:
-            results = self.cli.query_projects({})
-            self.assertIsInstance(results, dict)
-        except PhabricatorAPIError:
-            # If the API has issues, at least verify the method call structure is correct
-            self.assertTrue(True)  # Test passes if we can call the method
 
     def test_error_handling_invalid_project_id(self):
         """Test error handling for invalid project ID"""

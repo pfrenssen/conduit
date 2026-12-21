@@ -1,6 +1,6 @@
 from unittest import TestCase
 
-from conduit.utils import flatten_params
+from conduit.utils.parameters import flatten_params
 
 
 class TestBasePhabricatorClient(TestCase):

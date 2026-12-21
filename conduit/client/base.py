@@ -9,32 +9,18 @@ from conduit.utils import PhabricatorAPIError
 
 
 class BasePhabricatorClient(ABC):
-    def __init__(
-        self, api_url: str, api_token: str, http_client: httpx.Client | None = None
-    ):
+    def __init__(self, api_url: str, api_token: str, http_client: httpx.Client):
         """
         Initialize the base Phabricator client.
 
         Args:
             api_url: Base URL for the Phabricator API
             api_token: API token for authentication
-            http_client: Optional httpx client to reuse
+            http_client: HTTP client that sends the requests
         """
         self.api_url = api_url.rstrip("/") + "/"
         self.api_token = api_token
-        self._owns_client = http_client is None
-
-        if http_client is None:
-            self.client = httpx.Client(
-                headers={
-                    "Content-Type": "application/x-www-form-urlencoded",
-                    "User-Agent": "ModelContextProtocol/1.0 (Autonomous; +https://github.com/modelcontextprotocol/servers)",
-                },
-                timeout=30.0,
-                follow_redirects=True,
-            )
-        else:
-            self.client = http_client
+        self.client = http_client
 
     def _make_request(
         self, method: str, params: dict[str, Any] | None = None
@@ -79,16 +65,3 @@ class BasePhabricatorClient(ABC):
             raise PhabricatorAPIError(f"Network error: {e!s}")
         except json.JSONDecodeError as e:
             raise PhabricatorAPIError(f"Invalid JSON response: {e!s}")
-
-    def close(self):
-        """Close the HTTP client if we own it."""
-        if self._owns_client and self.client:
-            self.client.close()
-
-    def __enter__(self):
-        """Context manager entry."""
-        return self
-
-    def __exit__(self, exc_type, exc_val, exc_tb):
-        """Context manager exit."""
-        self.close()

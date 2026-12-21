@@ -8,12 +8,10 @@ from conduit.client.types import (
     ManiphestSearchResults,
     ManiphestTaskInfo,
     ManiphestTaskTransaction,
-    PolicyID,
 )
 from conduit.utils import (
     build_search_params,
     build_transaction_params,
-    serialize_json_params,
 )
 
 
@@ -68,66 +66,6 @@ class ManiphestClient(BasePhabricatorClient):
 
         return self._make_request("maniphest.info", params)
 
-    def create_task(
-        self,
-        title: str,
-        description: str | None = "",
-        owner_phid: str | None = None,
-        view_policy: PHID | PolicyID | None = None,
-        edit_policy: PHID | PolicyID | None = None,
-        cc_phids: list[PHID] | None = None,
-        priority: int | None = None,
-        project_phids: list[PHID] | None = None,
-        auxiliary: dict[str, Any] | None = None,
-    ) -> dict[str, Any]:
-        """
-        Create a new Maniphest task.
-
-        Args:
-            title: Task title
-            description: Task description in Phabricator Markdown format
-            owner_phid: PHID of the task owner
-            viewPolicy: optional phid or policy string
-            editPolicy: optional phid or policy string
-            cc_phids: List of PHIDs to add as CCs
-            priority: Task priority (0/25/50/80/90/100, where 100 is highest)
-            project_phids: List of PHIDs for projects to associate with the task
-            auxiliary: Additional auxiliary data to include in the task
-
-        Returns:
-            Created task data
-        """
-        params = {"title": title}
-
-        if description:
-            params["description"] = description
-
-        if owner_phid:
-            params["ownerPHID"] = owner_phid
-
-        if view_policy:
-            params["viewPolicy"] = view_policy
-
-        if edit_policy:
-            params["editPolicy"] = edit_policy
-
-        if cc_phids:
-            params["ccPHIDs"] = cc_phids
-
-        if priority:
-            params["priority"] = priority
-
-        if project_phids:
-            params["projectPHIDs"] = project_phids
-
-        if auxiliary:
-            params["auxiliary"] = auxiliary
-
-        # Serialize list and dict fields to JSON
-        params = serialize_json_params(params)
-
-        return self._make_request("maniphest.createtask", params)
-
     def edit_task(
         self,
         object_identifier: int | PHID | str | None = None,
@@ -157,18 +95,6 @@ class ManiphestClient(BasePhabricatorClient):
 
         return self._make_request("maniphest.edit", params)
 
-    def get_task_transactions(self, task_id: int) -> dict[str, Any]:
-        """
-        Get transaction history for a task.
-
-        Args:
-            task_id: Task ID
-
-        Returns:
-            Transaction history
-        """
-        return self._make_request("maniphest.gettasktransactions", {"ids": [task_id]})
-
     def search_task_transactions(
         self,
         task_phid: str,
@@ -189,168 +115,6 @@ class ManiphestClient(BasePhabricatorClient):
             "limit": limit,
         }
         return self._make_request("transaction.search", params)
-
-    def query_tasks(self, constraints: dict[str, Any] | None = None) -> dict[str, Any]:
-        """
-        Execute complex searches for Maniphest tasks (legacy method).
-
-        Args:
-            constraints: Query constraints
-
-        Returns:
-            Query results
-        """
-        params = constraints or {}
-        return self._make_request("maniphest.query", params)
-
-    def get_priority_info(self) -> dict[str, Any]:
-        """
-        Read information about task priorities.
-
-        Returns:
-            Priority information
-        """
-        return self._make_request("maniphest.priority.search")
-
-    def get_status_info(self) -> dict[str, Any]:
-        """
-        Read information about task statuses.
-
-        Returns:
-            Status information
-        """
-        return self._make_request("maniphest.status.search")
-
-    def query_statuses(self) -> dict[str, Any]:
-        """
-        Retrieve information about possible Maniphest task status values (legacy).
-
-        Returns:
-            Status values
-        """
-        return self._make_request("maniphest.querystatuses")
-
-    # Convenience methods for creating common transaction types
-    @staticmethod
-    def create_title_transaction(title: str) -> ManiphestTaskTransaction:
-        """Create a transaction to update task title."""
-        return {"type": "title", "value": title}
-
-    @staticmethod
-    def create_description_transaction(description: str) -> ManiphestTaskTransaction:
-        """Create a transaction to update task description."""
-        return {"type": "description", "value": description}
-
-    @staticmethod
-    def create_owner_transaction(
-        owner_phid: PHID | None,
-    ) -> ManiphestTaskTransaction:
-        """Create a transaction to update task owner."""
-        return {"type": "owner", "value": owner_phid}
-
-    @staticmethod
-    def create_status_transaction(status: str) -> ManiphestTaskTransaction:
-        """Create a transaction to update task status."""
-        return {"type": "status", "value": status}
-
-    @staticmethod
-    def create_priority_transaction(priority: str) -> ManiphestTaskTransaction:
-        """Create a transaction to update task priority."""
-        return {"type": "priority", "value": priority}
-
-    @staticmethod
-    def create_comment_transaction(comment: str) -> ManiphestTaskTransaction:
-        """Create a transaction to add a comment."""
-        return {"type": "comment", "value": comment}
-
-    @staticmethod
-    def create_projects_add_transaction(
-        project_phids: list[PHID],
-    ) -> ManiphestTaskTransaction:
-        """Create a transaction to add project tags."""
-        return {"type": "projects.add", "value": project_phids}
-
-    @staticmethod
-    def create_projects_remove_transaction(
-        project_phids: list[PHID],
-    ) -> ManiphestTaskTransaction:
-        """Create a transaction to remove project tags."""
-        return {"type": "projects.remove", "value": project_phids}
-
-    @staticmethod
-    def create_projects_set_transaction(
-        project_phids: list[PHID],
-    ) -> ManiphestTaskTransaction:
-        """Create a transaction to set project tags (overwriting current)."""
-        return {"type": "projects.set", "value": project_phids}
-
-    @staticmethod
-    def create_subscribers_add_transaction(
-        user_phids: list[PHID],
-    ) -> ManiphestTaskTransaction:
-        """Create a transaction to add subscribers."""
-        return {"type": "subscribers.add", "value": user_phids}
-
-    @staticmethod
-    def create_subscribers_remove_transaction(
-        user_phids: list[PHID],
-    ) -> ManiphestTaskTransaction:
-        """Create a transaction to remove subscribers."""
-        return {"type": "subscribers.remove", "value": user_phids}
-
-    @staticmethod
-    def create_subscribers_set_transaction(
-        user_phids: list[PHID],
-    ) -> ManiphestTaskTransaction:
-        """Create a transaction to set subscribers (overwriting current)."""
-        return {"type": "subscribers.set", "value": user_phids}
-
-    @staticmethod
-    def create_parent_transaction(parent_phid: PHID) -> ManiphestTaskTransaction:
-        """Create a transaction to set task as subtask of another task."""
-        return {"type": "parent", "value": parent_phid}
-
-    @staticmethod
-    def create_parents_add_transaction(
-        parent_phids: list[PHID],
-    ) -> ManiphestTaskTransaction:
-        """Create a transaction to add parent tasks."""
-        return {"type": "parents.add", "value": parent_phids}
-
-    @staticmethod
-    def create_parents_remove_transaction(
-        parent_phids: list[PHID],
-    ) -> ManiphestTaskTransaction:
-        """Create a transaction to remove parent tasks."""
-        return {"type": "parents.remove", "value": parent_phids}
-
-    @staticmethod
-    def create_parents_set_transaction(
-        parent_phids: list[PHID],
-    ) -> ManiphestTaskTransaction:
-        """Create a transaction to set parent tasks (overwriting current)."""
-        return {"type": "parents.set", "value": parent_phids}
-
-    @staticmethod
-    def create_subtasks_add_transaction(
-        subtask_phids: list[PHID],
-    ) -> ManiphestTaskTransaction:
-        """Create a transaction to add subtasks."""
-        return {"type": "subtasks.add", "value": subtask_phids}
-
-    @staticmethod
-    def create_subtasks_remove_transaction(
-        subtask_phids: list[PHID],
-    ) -> ManiphestTaskTransaction:
-        """Create a transaction to remove subtasks."""
-        return {"type": "subtasks.remove", "value": subtask_phids}
-
-    @staticmethod
-    def create_subtasks_set_transaction(
-        subtask_phids: list[PHID],
-    ) -> ManiphestTaskTransaction:
-        """Create a transaction to set subtasks (overwriting current)."""
-        return {"type": "subtasks.set", "value": subtask_phids}
 
     @staticmethod
     def create_column_transaction(
@@ -377,46 +141,7 @@ class ManiphestClient(BasePhabricatorClient):
 
         return {"type": "column", "value": [column_position]}
 
-    @staticmethod
-    def create_space_transaction(space_phid: PHID) -> ManiphestTaskTransaction:
-        """Create a transaction to move task to a different space."""
-        return {"type": "space", "value": space_phid}
-
-    @staticmethod
-    def create_view_policy_transaction(policy: str) -> ManiphestTaskTransaction:
-        """Create a transaction to change view policy."""
-        return {"type": "view", "value": policy}
-
-    @staticmethod
-    def create_edit_policy_transaction(policy: str) -> ManiphestTaskTransaction:
-        """Create a transaction to change edit policy."""
-        return {"type": "edit", "value": policy}
-
-    @staticmethod
-    def create_subtype_transaction(subtype: str) -> ManiphestTaskTransaction:
-        """Create a transaction to change object subtype."""
-        return {"type": "subtype", "value": subtype}
-
-    @staticmethod
-    def create_mfa_transaction(require_mfa: bool = True) -> ManiphestTaskTransaction:
-        """Create a transaction to require MFA for this transaction group."""
-        return {"type": "mfa", "value": require_mfa}
-
     # Helper methods for common search operations
-    def search_open_tasks(
-        self, attachments: ManiphestSearchAttachments | None = None, limit: int = 100
-    ) -> ManiphestSearchResults:
-        """
-        Search for open tasks using builtin query.
-
-        Args:
-            attachments: Additional data to include in results
-            limit: Maximum number of results to return
-
-        Returns:
-            Search results with open tasks
-        """
-        return self.search_tasks(query_key="open", attachments=attachments, limit=limit)
 
     def search_assigned_tasks(
         self, attachments: ManiphestSearchAttachments | None = None, limit: int = 100
@@ -450,91 +175,4 @@ class ManiphestClient(BasePhabricatorClient):
         """
         return self.search_tasks(
             query_key="authored", attachments=attachments, limit=limit
-        )
-
-    def search_tasks_by_status(
-        self,
-        statuses: list[str],
-        attachments: ManiphestSearchAttachments | None = None,
-        limit: int = 100,
-    ) -> ManiphestSearchResults:
-        """
-        Search for tasks with specific statuses.
-
-        Args:
-            statuses: List of status names to search for
-            attachments: Additional data to include in results
-            limit: Maximum number of results to return
-
-        Returns:
-            Search results with tasks matching the statuses
-        """
-        return self.search_tasks(
-            constraints={"statuses": statuses}, attachments=attachments, limit=limit
-        )
-
-    def search_tasks_by_project(
-        self,
-        projects: list[str],
-        attachments: ManiphestSearchAttachments | None = None,
-        limit: int = 100,
-    ) -> ManiphestSearchResults:
-        """
-        Search for tasks tagged with specific projects.
-
-        Args:
-            projects: List of project names or PHIDs
-            attachments: Additional data to include in results
-            limit: Maximum number of results to return
-
-        Returns:
-            Search results with tasks tagged with the projects
-        """
-        return self.search_tasks(
-            constraints={"projects": projects}, attachments=attachments, limit=limit
-        )
-
-    def search_tasks_by_assignee(
-        self,
-        assignees: list[str],
-        attachments: ManiphestSearchAttachments | None = None,
-        limit: int = 100,
-    ) -> ManiphestSearchResults:
-        """
-        Search for tasks assigned to specific users.
-
-        Args:
-            assignees: List of usernames or PHIDs
-            attachments: Additional data to include in results
-            limit: Maximum number of results to return
-
-        Returns:
-            Search results with tasks assigned to the users
-        """
-        return self.search_tasks(
-            constraints={"assigned": assignees}, attachments=attachments, limit=limit
-        )
-
-    def fulltext_search_tasks(
-        self,
-        query: str,
-        attachments: ManiphestSearchAttachments | None = None,
-        limit: int = 100,
-    ) -> ManiphestSearchResults:
-        """
-        Perform fulltext search on tasks.
-
-        Args:
-            query: Search query string
-            attachments: Additional data to include in results
-            limit: Maximum number of results to return
-
-        Returns:
-            Search results ordered by relevance
-        """
-        return self.search_tasks(
-            constraints={"query": query},
-            order="relevance",
-            attachments=attachments,
-            limit=limit,
         )
