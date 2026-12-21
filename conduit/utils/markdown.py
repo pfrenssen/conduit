@@ -57,12 +57,12 @@ def _join_lines(source: list[str], token: Token) -> list[str]:
     after_hard_break = True
     for source_line, line in zip(source, token.content.split("\n"), strict=True):
         position += len(line) + 1
-        text = line.strip()
+        text = line.strip(" \t")
+        prefix_length = len(source_line.rstrip(" \t")) - len(text)
         if position in hard_breaks and line.endswith("\\"):
-            text = text[:-1].rstrip()
+            text = text[:-1].rstrip(" \t")
 
         if after_hard_break:
-            prefix_length = len(source_line.rstrip()) - len(line.strip())
             joined.append(source_line[:prefix_length] + text)
         else:
             joined[-1] += f" {text}"
@@ -96,11 +96,6 @@ def join_soft_line_breaks(text: str) -> str:
         if token.type != "inline" or token.map is None or "\n" not in token.content:
             continue
         start, end = token.map
-        # The parser trims a first or last line that holds only whitespace other
-        # than spaces and tabs, such as a no-break space, from the content. The
-        # lines then no longer correspond.
-        if token.content.count("\n") + 1 != end - start:
-            continue
         lines[start:end] = _join_lines(lines[start:end], token)
 
     return "\n".join(lines)
