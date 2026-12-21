@@ -1,4 +1,5 @@
 from conduit.utils.errors import ErrorCode
+from conduit.utils.markdown import join_soft_line_breaks
 from conduit.utils.parameters import (
     build_search_params,
     build_transaction_params,
@@ -56,6 +57,7 @@ __all__ = [
     "get_type_safety_manager",
     "is_json_serializable",
     "is_type_safety_enabled",
+    "join_soft_line_breaks",
     "process_api_response",
     "safe_json_loads",
     "safe_serialize",

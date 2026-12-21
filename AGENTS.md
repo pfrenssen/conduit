@@ -90,6 +90,7 @@ diffs = client.differential.search_revisions(author_phids=[user_phid])
 - Apply `@optimize_token_usage` for search results that may return large datasets
 - Use type-safe transaction objects from `conduit.client.types` for updates
 - Follow naming convention: `pha_<module>_<action>` (e.g., `pha_task_search_advanced`)
+- A tool that writes Remarkup text takes `format: TextFormat = "remarkup"` and passes the text through `_to_remarkup()`, so that callers can send wrapped Markdown with `format="markdown"`
 
 ### Differential Tools Usage Patterns
 ```python
