@@ -5,17 +5,16 @@ import time
 from unittest import TestCase
 
 from conduit.client.base import PhabricatorAPIError
-from conduit.client.differential import DifferentialClient
-from conduit.client.diffusion import DiffusionClient
-from conduit.conduit import get_config
+from conduit.client.unified import PhabricatorClient
+from conduit.conduit import PhabricatorConfig
 
 
 class TestDiffusionClient(TestCase):
     def setUp(self):
         super().setUp()
-        config = get_config()
-        self.cli = DiffusionClient(config.url, config.token)
-        self.diff_cli = DifferentialClient(config.url, config.token)
+        config = PhabricatorConfig(require_token=False)
+        self.cli = PhabricatorClient(config.url, config.token).diffusion
+        self.diff_cli = PhabricatorClient(config.url, config.token).differential
 
         # Create a test repository for our tests
         self.test_repo = None
@@ -103,21 +102,6 @@ class TestDiffusionClient(TestCase):
         self.assertIn("object", result)
         self.assertIn("phid", result["object"])
         # Repository was created successfully if we have an object with PHID
-
-    def test_edit_repository(self):
-        """Test repository editing"""
-        if not self.test_repo:
-            self.skipTest("No test repository available")
-
-        new_description = f"Updated description {int(time.time())}"
-        transactions = [{"type": "description", "value": new_description}]
-
-        result = self.cli.edit_repository(
-            transactions=transactions,
-            object_identifier=self.test_repo["object"]["phid"],
-        )
-
-        self.assertIn("object", result)
 
     def test_search_commits(self):
         """Test commit search functionality"""
@@ -229,23 +213,6 @@ class TestDiffusionClient(TestCase):
                 # Repository might not be ready
                 pass
 
-    def test_resolve_refs(self):
-        """Test reference resolution"""
-        if not self.test_repo:
-            self.skipTest("No test repository available")
-
-        repo_phid = self.test_repo["object"]["phid"]
-
-        with self.subTest("Resolve refs"):
-            try:
-                result = self.cli.resolve_refs(
-                    repository=repo_phid, refs=["main", "HEAD"]
-                )
-                self.assertIsInstance(result, dict)
-            except PhabricatorAPIError:
-                # Repository might not be ready
-                pass
-
     def test_integration_workflow(self):
         """Test a complete diff review workflow"""
         if not self.test_repo:
@@ -303,9 +270,9 @@ class TestDiffusionDifferentialIntegration(TestCase):
 
     def setUp(self):
         super().setUp()
-        config = get_config()
-        self.diffusion_cli = DiffusionClient(config.url, config.token)
-        self.differential_cli = DifferentialClient(config.url, config.token)
+        config = PhabricatorConfig(require_token=False)
+        self.diffusion_cli = PhabricatorClient(config.url, config.token).diffusion
+        self.differential_cli = PhabricatorClient(config.url, config.token).differential
 
     def test_create_diff_from_repository(self):
         """Test creating a diff using repository data"""

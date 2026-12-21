@@ -12,8 +12,8 @@ HTTP_PATHS = {"sse": "/sse", "http": "/mcp"}
 
 
 class PhabricatorConfig:
-    def __init__(self, token=None, require_token=True):
-        self.token = token or os.getenv("PHABRICATOR_TOKEN")
+    def __init__(self, require_token=True):
+        self.token = os.getenv("PHABRICATOR_TOKEN")
         self.url = os.getenv("PHABRICATOR_URL")
         self.proxy = os.getenv("PHABRICATOR_PROXY")
         self.disable_cert_verify = os.getenv(
@@ -34,14 +34,6 @@ class PhabricatorConfig:
 
         if self.url and not self.url.endswith("/"):
             self.url += "/"
-
-    @property
-    def api_headers(self):
-        return {"Content-Type": "application/x-www-form-urlencoded"}
-
-    @property
-    def base_params(self):
-        return {"api.token": self.token}
 
 
 class ConduitApp:
@@ -117,10 +109,6 @@ class ConduitApp:
         """Run the application in stdio mode."""
         print("Starting in stdio mode")
         self.mcp.run(transport="stdio")
-
-
-# Global app instance
-_app = None
 
 
 def print_server_info(config):
@@ -208,23 +196,6 @@ def main():
         app.run_http_mode(args.host, args.port)
     else:
         app.run_stdio_mode()
-
-
-# Backward compatibility functions
-def get_config():
-    """Get configuration for backward compatibility."""
-    return PhabricatorConfig(require_token=False)
-
-
-def get_client():
-    """Get client for backward compatibility."""
-    config = get_config()
-    return PhabricatorClient(
-        config.url,
-        config.token or "dummy_token",
-        proxy=config.proxy,
-        disable_cert_verify=config.disable_cert_verify,
-    )
 
 
 if __name__ == "__main__":

@@ -24,33 +24,12 @@ class DiffusionClient(BasePhabricatorClient):
         )
         return self._make_request("diffusion.repository.search", params)
 
-    def edit_repository(
-        self, transactions: list[dict[str, Any]], object_identifier: str | None = None
-    ) -> dict[str, Any]:
-        """
-        Apply transactions to create a new repository or edit an existing one.
-
-        Args:
-            transactions: List of transaction objects
-            object_identifier: Existing repository identifier to update
-
-        Returns:
-            Repository data
-        """
-        params = build_transaction_params(
-            transactions=transactions,
-            object_identifier=object_identifier,
-        )
-        return self._make_request("diffusion.repository.edit", params)
-
     def create_repository(
         self,
         name: str,
         vcs_type: str = "git",
         callsign: str | None = None,
-        short_name: str | None = None,
         description: str | None = None,
-        **kwargs,
     ) -> dict[str, Any]:
         """
         Create a new repository.
@@ -59,9 +38,7 @@ class DiffusionClient(BasePhabricatorClient):
             name: Repository name
             vcs_type: Version control system type (git, hg, svn)
             callsign: Repository callsign
-            short_name: Short name for the repository
             description: Repository description
-            **kwargs: Additional repository settings
 
         Returns:
             Created repository data
@@ -74,16 +51,11 @@ class DiffusionClient(BasePhabricatorClient):
 
         if callsign:
             transactions.append({"type": "callsign", "value": callsign})
-        if short_name:
-            transactions.append({"type": "shortName", "value": short_name})
         if description:
             transactions.append({"type": "description", "value": description})
 
-        # Add any additional settings
-        for key, value in kwargs.items():
-            transactions.append({"type": key, "value": value})
-
-        return self.edit_repository(transactions)
+        params = build_transaction_params(transactions=transactions)
+        return self._make_request("diffusion.repository.edit", params)
 
     def search_commits(
         self, constraints: dict[str, Any] | None = None, limit: int = 100
@@ -104,31 +76,11 @@ class DiffusionClient(BasePhabricatorClient):
         )
         return self._make_request("diffusion.commit.search", params)
 
-    def edit_commit(
-        self, transactions: list[dict[str, Any]], object_identifier: str
-    ) -> dict[str, Any]:
-        """
-        Apply transactions to edit an existing commit.
-
-        Args:
-            transactions: List of transaction objects
-            object_identifier: Commit identifier
-
-        Returns:
-            Commit data
-        """
-        params = build_transaction_params(
-            transactions=transactions,
-            object_identifier=object_identifier,
-        )
-        return self._make_request("diffusion.commit.edit", params)
-
     def browse_query(
         self,
         repository: str,
         path: str | None = None,
         commit: str | None = None,
-        **kwargs,
     ) -> dict[str, Any]:
         """
         File(s) information for a repository at an (optional) path and commit.
@@ -137,7 +89,6 @@ class DiffusionClient(BasePhabricatorClient):
             repository: Repository identifier (PHID, callsign, or short name)
             path: Path to browse
             commit: Commit identifier
-            **kwargs: Additional query parameters
 
         Returns:
             Browse results
@@ -148,11 +99,10 @@ class DiffusionClient(BasePhabricatorClient):
         if commit:
             params["commit"] = commit
 
-        params.update(kwargs)
         return self._make_request("diffusion.browsequery", params)
 
     def file_content_query(
-        self, repository: str, path: str, commit: str | None = None, **kwargs
+        self, repository: str, path: str, commit: str | None = None
     ) -> dict[str, Any]:
         """
         Retrieve file content from a repository.
@@ -161,7 +111,6 @@ class DiffusionClient(BasePhabricatorClient):
             repository: Repository identifier
             path: File path
             commit: Commit identifier
-            **kwargs: Additional query parameters
 
         Returns:
             File content data
@@ -170,7 +119,6 @@ class DiffusionClient(BasePhabricatorClient):
         if commit:
             params["commit"] = commit
 
-        params.update(kwargs)
         return self._make_request("diffusion.filecontentquery", params)
 
     def history_query(
@@ -179,7 +127,6 @@ class DiffusionClient(BasePhabricatorClient):
         path: str | None = None,
         commit: str | None = None,
         limit: int = 100,
-        **kwargs,
     ) -> dict[str, Any]:
         """
         Returns history information for a repository at a specific commit and path.
@@ -189,7 +136,6 @@ class DiffusionClient(BasePhabricatorClient):
             path: Path to get history for
             commit: Commit identifier
             limit: Maximum number of results
-            **kwargs: Additional query parameters
 
         Returns:
             History data
@@ -200,167 +146,17 @@ class DiffusionClient(BasePhabricatorClient):
         if commit:
             params["commit"] = commit
 
-        params.update(kwargs)
         return self._make_request("diffusion.historyquery", params)
 
-    def raw_diff_query(
-        self, repository: str, commit: str, path: str | None = None, **kwargs
-    ) -> dict[str, Any]:
-        """
-        Get raw diff information from a repository for a specific commit.
-
-        Args:
-            repository: Repository identifier
-            commit: Commit identifier
-            path: Optional path to limit diff to
-            **kwargs: Additional query parameters
-
-        Returns:
-            Raw diff data
-        """
-        params = {"repository": repository, "commit": commit}
-        if path:
-            params["path"] = path
-
-        params.update(kwargs)
-        return self._make_request("diffusion.rawdiffquery", params)
-
-    def branch_query(self, repository: str, **kwargs) -> dict[str, Any]:
+    def branch_query(self, repository: str) -> dict[str, Any]:
         """
         Determine what branches exist for a repository.
 
         Args:
             repository: Repository identifier
-            **kwargs: Additional query parameters
 
         Returns:
             Branch information
         """
         params = {"repository": repository}
-        params.update(kwargs)
         return self._make_request("diffusion.branchquery", params)
-
-    def tags_query(self, repository: str, **kwargs) -> dict[str, Any]:
-        """
-        Retrieve information about tags in a repository.
-
-        Args:
-            repository: Repository identifier
-            **kwargs: Additional query parameters
-
-        Returns:
-            Tag information
-        """
-        params = {"repository": repository}
-        params.update(kwargs)
-        return self._make_request("diffusion.tagsquery", params)
-
-    def resolve_refs(
-        self, repository: str, refs: list[str], **kwargs
-    ) -> dict[str, Any]:
-        """
-        Resolve references into stable, canonical identifiers.
-
-        Args:
-            repository: Repository identifier
-            refs: List of references to resolve
-            **kwargs: Additional query parameters
-
-        Returns:
-            Resolved reference data
-        """
-        params = {"repository": repository, "refs": refs}
-        params.update(kwargs)
-        return self._make_request("diffusion.resolverefs", params)
-
-    def search_query(
-        self,
-        repository: str,
-        grep: str,
-        path: str | None = None,
-        commit: str | None = None,
-        **kwargs,
-    ) -> dict[str, Any]:
-        """
-        Search (grep) a repository at a specific path and commit.
-
-        Args:
-            repository: Repository identifier
-            grep: Search pattern
-            path: Path to search in
-            commit: Commit identifier
-            **kwargs: Additional query parameters
-
-        Returns:
-            Search results
-        """
-        params = {"repository": repository, "grep": grep}
-        if path:
-            params["path"] = path
-        if commit:
-            params["commit"] = commit
-
-        params.update(kwargs)
-        return self._make_request("diffusion.searchquery", params)
-
-    def blame_query(
-        self, repository: str, paths: list[str], commit: str | None = None, **kwargs
-    ) -> dict[str, Any]:
-        """
-        Get blame information for a list of paths.
-
-        Args:
-            repository: Repository identifier
-            paths: List of file paths
-            commit: Commit identifier
-            **kwargs: Additional query parameters
-
-        Returns:
-            Blame information
-        """
-        params = {"repository": repository, "paths": paths}
-        if commit:
-            params["commit"] = commit
-
-        params.update(kwargs)
-        return self._make_request("diffusion.blame", params)
-
-    def commit_parents_query(
-        self, repository: str, commit: str, **kwargs
-    ) -> dict[str, Any]:
-        """
-        Get the commit identifiers for a commit's parent or parents.
-
-        Args:
-            repository: Repository identifier
-            commit: Commit identifier
-            **kwargs: Additional query parameters
-
-        Returns:
-            Parent commit information
-        """
-        params = {"repository": repository, "commit": commit}
-        params.update(kwargs)
-        return self._make_request("diffusion.commitparentsquery", params)
-
-    def exists_query(
-        self, repository: str, commit: str, path: str | None = None, **kwargs
-    ) -> dict[str, Any]:
-        """
-        Determine if code exists in a version control system.
-
-        Args:
-            repository: Repository identifier
-            commit: Commit identifier
-            path: Path to check
-            **kwargs: Additional query parameters
-
-        Returns:
-            Existence information
-        """
-        params = {"repository": repository, "commit": commit}
-        if path:
-            params["path"] = path
-
-        params.update(kwargs)
-        return self._make_request("diffusion.existsquery", params)

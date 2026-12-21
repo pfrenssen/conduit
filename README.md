@@ -2,20 +2,13 @@
 Conduit is a [Model Context Protocol (MCP)](https://modelcontextprotocol.io/introduction) server that provides seamless integration with Phabricator and Phorge APIs, enabling advanced automation and interaction capabilities for developers and tools.
 
 ## Conduit
-**Modern HTTP Client**: Built with `httpx` for HTTP/2 support and better performance
+**MCP Integration**: Ready-to-use MCP tools for tasks, code reviews, repositories, projects, workboards and users
 
-**MCP Integration**: Ready-to-use MCP tools for task management
+**Markdown Input**: Tools that write text accept Markdown with wrapped lines, next to Remarkup
 
-**Type Safety**: Full type hints and runtime validation for better development experience
+**Error Handling**: Structured error responses with error codes and suggestions
 
-**Secure**: Token-based authentication with environment variable configuration
-
-**Enhanced Features**:
-- Advanced error handling with detailed error codes and suggestions
-- Token optimization for efficient API responses
-- Smart pagination and intelligent data limiting
-- Runtime validation client for type safety
-- Configurable client with caching and retry mechanisms
+**Secure**: Token-based authentication with an environment variable, or with an HTTP header per request
 
 ## Usage
 ### Via `uvx`

@@ -144,9 +144,10 @@ class TestSSEModeSecurity(TestCase):
     def test_stdio_mode_backward_compatibility(self):
         """Test that stdio mode maintains backward compatibility (still caches clients)."""
         # Create stdio mode application
-        stdio_config = PhabricatorConfig(
-            token="stdio_test_token" + "x" * 16, require_token=False
-        )
+        with patch.dict(
+            os.environ, {"PHABRICATOR_TOKEN": "stdio_test_token" + "x" * 16}
+        ):
+            stdio_config = PhabricatorConfig()
         stdio_app = ConduitApp(stdio_config, transport="stdio")
 
         # First call
@@ -260,9 +261,8 @@ class TestSSEModeSecurityIntegration(TestCase):
         self.assertTrue(http_app.uses_http)
 
         # Test stdio mode configuration
-        stdio_config = PhabricatorConfig(
-            token="test_token_xx" + "x" * 19, require_token=False
-        )
+        with patch.dict(os.environ, {"PHABRICATOR_TOKEN": "test_token_xx" + "x" * 19}):
+            stdio_config = PhabricatorConfig()
         stdio_app = ConduitApp(stdio_config, transport="stdio")
         self.assertFalse(stdio_app.uses_http)
 

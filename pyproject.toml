@@ -28,7 +28,6 @@ dependencies = [
     "fastmcp",
     "httpx[socks]",
     "markdown-it-py>=4.4.0",
-    "python-dotenv",
 ]
 
 [project.urls]

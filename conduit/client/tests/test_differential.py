@@ -2,17 +2,16 @@ import time
 from unittest import TestCase
 
 from conduit.client.base import PhabricatorAPIError
-from conduit.client.differential import DifferentialClient
-from conduit.client.diffusion import DiffusionClient
-from conduit.conduit import get_config
+from conduit.client.unified import PhabricatorClient
+from conduit.conduit import PhabricatorConfig
 
 
 class TestDifferentialClient(TestCase):
     def setUp(self):
         super().setUp()
-        config = get_config()
-        self.cli = DifferentialClient(config.url, config.token)
-        self.diffusion_cli = DiffusionClient(config.url, config.token)
+        config = PhabricatorConfig(require_token=False)
+        self.cli = PhabricatorClient(config.url, config.token).differential
+        self.diffusion_cli = PhabricatorClient(config.url, config.token).diffusion
 
         # Create test data
         self.test_diff_id = None
@@ -94,29 +93,6 @@ index 0000000..8b13789
                 result = self.cli.search_diffs(constraints=constraints)
                 self.assertIn("data", result)
 
-    def test_search_changesets(self):
-        """Test changeset searching"""
-        result = self.cli.search_changesets(limit=5)
-        self.assertIn("data", result)
-        self.assertIsInstance(result["data"], list)
-
-    def test_create_diff(self):
-        """Test diff creation with changes"""
-        # Use raw diff instead of changes structure as it's simpler and more reliable
-        diff_content = """diff --git a/new_test_file.py b/new_test_file.py
-new file mode 100644
-index 0000000..7c7e421
---- /dev/null
-+++ b/new_test_file.py
-@@ -0,0 +1,3 @@
-+#!/usr/bin/env python3
-+
-+print('Hello from new file')
-"""
-
-        result = self.cli.create_raw_diff(diff=diff_content)
-        self.assertTrue("id" in result or "diffid" in result)
-
     def test_create_raw_diff(self):
         """Test raw diff creation"""
         diff_content = """diff --git a/raw_test.txt b/raw_test.txt
@@ -153,161 +129,14 @@ index 0000000..557db03
         self.assertIsInstance(result, str)
         self.assertIn("Differential Revision:", result)
 
-    def test_get_commit_paths(self):
-        """Test commit paths retrieval"""
-        if not self.test_revision_id:
-            self.skipTest("No test revision available")
-
-        try:
-            result = self.cli.get_commit_paths(revision_id=self.test_revision_id)
-            self.assertIsInstance(result, list)
-        except PhabricatorAPIError:
-            # Some revisions might not have paths
-            pass
-
-    def test_parse_commit_message(self):
-        """Test commit message parsing"""
-        commit_message = """Test Commit
-
-Summary:
-This is a test commit message for parsing.
-
-Test Plan:
-Run unit tests
-
-Reviewers: #test-group
-
-"""
-
-        result = self.cli.parse_commit_message(corpus=commit_message)
-        self.assertIsInstance(result, dict)
-        self.assertIn("fields", result)
-
-    def test_set_diff_property(self):
-        """Test setting diff properties"""
-        if not self.test_diff_id:
-            self.skipTest("No test diff available")
-
-        result = self.cli.set_diff_property(
-            diff_id=self.test_diff_id, name="test-property", data={"test": "value"}
-        )
-        # Some APIs return None on success, others return empty dict
-        self.assertTrue(result is None or isinstance(result, dict))
-
-    def test_add_comment_legacy(self):
-        """Test adding comments using legacy method"""
-        if not self.test_revision_id:
-            self.skipTest("No test revision available")
-
-        try:
-            result = self.cli.add_comment(
-                revision_id=self.test_revision_id,
-                message="This is a test comment",
-                action="comment",
-            )
-            self.assertIsInstance(result, dict)
-        except PhabricatorAPIError:
-            # Legacy method might not work on all installations
-            pass
-
-    def test_add_inline_comment(self):
-        """Test adding inline comments"""
-        if not self.test_revision_id:
-            self.skipTest("No test revision available")
-
-        try:
-            result = self.cli.add_inline_comment(
-                revision_id=self.test_revision_id,
-                file_path="test_file.py",
-                line_number=1,
-                content="This line needs improvement",
-                is_new=True,
-            )
-            self.assertIsInstance(result, dict)
-        except PhabricatorAPIError:
-            # Inline comments might fail if file doesn't exist
-            pass
-
-    def test_close_revision_legacy(self):
-        """Test closing revisions using legacy method"""
-        if not self.test_revision_id:
-            self.skipTest("No test revision available")
-
-        try:
-            result = self.cli.close_revision(revision_id=self.test_revision_id)
-            self.assertIsInstance(result, dict)
-        except PhabricatorAPIError:
-            # Legacy method might not work or revision might not be closeable
-            pass
-
-    def test_query_revisions_legacy(self):
-        """Test legacy revision querying"""
-        result = self.cli.query_revisions(limit=5)
-        self.assertIsInstance(result, list)
-
-    def test_query_diffs_legacy(self):
-        """Test legacy diff querying"""
-        if self.test_diff_id:
-            try:
-                result = self.cli.query_diffs(ids=[self.test_diff_id])
-                self.assertIsInstance(result, dict)
-            except PhabricatorAPIError as e:
-                if "500" in str(e) or "method" in str(e).lower():
-                    # Skip if the legacy API is not available
-                    self.skipTest("Legacy differential.querydiffs API not available")
-                else:
-                    raise
-
-    def test_create_revision_legacy(self):
-        """Test legacy revision creation"""
-        # Create a new diff for this test
-        diff_content = """diff --git a/legacy_test.txt b/legacy_test.txt
-new file mode 100644
-index 0000000..ce01362
---- /dev/null
-+++ b/legacy_test.txt
-@@ -0,0 +1 @@
-+legacy test
-"""
-
-        try:
-            diff_result = self.cli.create_raw_diff(diff=diff_content)
-            if "id" in diff_result or "diffid" in diff_result:
-                diff_id = diff_result.get("id") or diff_result.get("diffid")
-                _ = diff_result.get("phid")  # PHID
-
-                result = self.cli.create_revision(
-                    diff_id=diff_id,
-                    title=f"Legacy Test Revision {int(time.time())}",
-                    summary="Test revision created with legacy method",
-                )
-                self.assertIsInstance(result, dict)
-        except PhabricatorAPIError:
-            # Legacy method might not work on all installations
-            pass
-
-    def test_update_revision_legacy(self):
-        """Test legacy revision updating"""
-        if not self.test_revision_id:
-            self.skipTest("No test revision available")
-
-        try:
-            result = self.cli.update_revision(
-                revision_id=self.test_revision_id, message="Updated via legacy method"
-            )
-            self.assertIsInstance(result, dict)
-        except PhabricatorAPIError:
-            # Legacy method might not work
-            pass
-
 
 class TestDifferentialWorkflows(TestCase):
     """Test complete differential workflows"""
 
     def setUp(self):
         super().setUp()
-        config = get_config()
-        self.cli = DifferentialClient(config.url, config.token)
+        config = PhabricatorConfig(require_token=False)
+        self.cli = PhabricatorClient(config.url, config.token).differential
 
     def test_complete_review_workflow(self):
         """Test a complete code review workflow"""

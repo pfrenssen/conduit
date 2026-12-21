@@ -1,7 +1,6 @@
 from unittest import TestCase
 
 from conduit.client.base import PhabricatorAPIError
-from conduit.client.maniphest import ManiphestClient
 from conduit.client.types import (
     ManiphestSearchAttachments,
     ManiphestSearchConstraints,
@@ -20,20 +19,26 @@ from conduit.client.types import (
     ManiphestTaskTransactionTitle,
     UserInfo,
 )
-from conduit.client.user import UserClient
-from conduit.conduit import get_config
+from conduit.client.unified import PhabricatorClient
+from conduit.conduit import PhabricatorConfig
 
 
 class TestManiphestClient(TestCase):
     def setUp(self):
         super().setUp()
-        config = get_config()
-        self.cli = ManiphestClient(config.url, config.token)
+        config = PhabricatorConfig(require_token=False)
+        self.cli = PhabricatorClient(config.url, config.token).maniphest
 
-        self.user: UserInfo = UserClient(config.url, config.token).whoami()
+        self.user: UserInfo = PhabricatorClient(config.url, config.token).user.whoami()
 
-        self.task: ManiphestTaskInfo = self.cli.create_task("Test")
-        self.task2: ManiphestTaskInfo = self.cli.create_task("Test2")
+        self.task: ManiphestTaskInfo = self._create_task("Test")
+        self.task2: ManiphestTaskInfo = self._create_task("Test2")
+
+    def _create_task(self, title: str) -> ManiphestTaskInfo:
+        created = self.cli.edit_task(
+            transactions=[ManiphestTaskTransactionTitle(type="title", value=title)]
+        )
+        return self.cli.get_task(created["object"]["id"])
 
     def test_get_task(self):
         with self.subTest("Get existing task"):
@@ -295,12 +300,6 @@ class TestManiphestClient(TestCase):
     def test_search_helper_methods(self):
         """Test helper search methods"""
 
-        with self.subTest("Search open tasks"):
-            results = self.cli.search_open_tasks(limit=5)
-            self.assertIsInstance(results, dict)
-            # Should find at least our created tasks (they are open by default)
-            self.assertGreaterEqual(len(results.get("data", [])), 2)
-
         with self.subTest("Search assigned tasks"):
             results = self.cli.search_assigned_tasks(limit=5)
             self.assertIsInstance(results, dict)
@@ -311,23 +310,6 @@ class TestManiphestClient(TestCase):
             self.assertIsInstance(results, dict)
             # Should find at least our created tasks
             self.assertGreaterEqual(len(results.get("data", [])), 2)
-
-        with self.subTest("Search by status"):
-            results = self.cli.search_tasks_by_status(["open"], limit=5)
-            self.assertIsInstance(results, dict)
-            # Should find at least our created tasks (they are open by default)
-            self.assertGreaterEqual(len(results.get("data", [])), 2)
-
-        with self.subTest("Search by assignee"):
-            results = self.cli.search_tasks_by_assignee([self.user["phid"]], limit=5)
-            self.assertIsInstance(results, dict)
-            # Might be 0 if no tasks are assigned to current user
-
-        with self.subTest("Fulltext search"):
-            results = self.cli.fulltext_search_tasks("test", limit=5)
-            self.assertIsInstance(results, dict)
-            # Fulltext search might not find results immediately due to indexing delays
-            # So we just verify the API call works without asserting result count
 
         with self.subTest("Search by author PHID"):
             # Test searching for tasks authored by current user
