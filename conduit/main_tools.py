@@ -24,6 +24,14 @@ from conduit.client.unified import PhabricatorClient
 from conduit.tools.handlers import handle_api_errors
 from conduit.tools.optimization import optimize_token_usage
 from conduit.tools.pagination import _add_pagination_metadata
+from conduit.utils import join_soft_line_breaks
+
+TextFormat = Literal["remarkup", "markdown"]
+
+
+def _to_remarkup(text: str, text_format: TextFormat) -> str:
+    """Convert the text parameter of a tool to the Remarkup that Phorge stores."""
+    return join_soft_line_breaks(text) if text_format == "markdown" else text
 
 
 def _custom_field_transactions(
@@ -192,20 +200,23 @@ def register_tools(
         description: str = "",
         owner_phid: str = "",
         custom_fields: dict[str, Any] | None = None,
+        format: TextFormat = "remarkup",
     ) -> dict:
         """
         Create a new Phabricator task.
 
         Args:
             title: Task title
-            description: Task description, in Remarkup, where each newline renders
-                as a line break: write each paragraph and each list item on one
-                line, and separate paragraphs with a blank line.
+            description: Task description, by default in Remarkup, where each
+                newline renders as a line break: write each paragraph and each
+                list item on one line, and separate paragraphs with a blank line.
             owner_phid: PHID of the user to assign this task to
             custom_fields: Custom field values, keyed by the field key as
                 pha_task_search_advanced returns it in "fields", e.g.
                 {"custom.repository": "owner/repo"}. For a select field, the
                 value is the option key.
+            format: Format of description. With "markdown", the wrapped lines of
+                each paragraph and list item are joined before sending.
 
         Returns:
             Created task information
@@ -216,7 +227,7 @@ def register_tools(
         if description:
             transactions.append(
                 ManiphestTaskTransactionDescription(
-                    type="description", value=description
+                    type="description", value=_to_remarkup(description, format)
                 )
             )
         if owner_phid:
@@ -268,6 +279,7 @@ def register_tools(
         projects_remove: list[str] | None = None,
         projects_set: list[str] | None = None,
         custom_fields: dict[str, Any] | None = None,
+        format: TextFormat = "remarkup",
     ) -> dict:
         """
         Update the metadata of a Phabricator task.
@@ -275,9 +287,10 @@ def register_tools(
         Args:
             task_id: The ID, PHID of the task to update.
             title: The new title for the task.
-            description: The new description for the task, in Remarkup, where each
-                newline renders as a line break: write each paragraph and each
-                list item on one line, and separate paragraphs with a blank line.
+            description: The new description for the task, by default in Remarkup,
+                where each newline renders as a line break: write each paragraph
+                and each list item on one line, and separate paragraphs with a
+                blank line.
             priority: The new priority for the task.
             status: The new status for the task.
             owner_phid: The PHID of the new owner for the task.
@@ -288,6 +301,8 @@ def register_tools(
                 pha_task_search_advanced returns it in "fields", e.g.
                 {"custom.repository": "owner/repo"}. For a select field, the
                 value is the option key.
+            format: Format of description. With "markdown", the wrapped lines of
+                each paragraph and list item are joined before sending.
 
         Returns:
             Success status.
@@ -302,7 +317,7 @@ def register_tools(
         if description is not None:
             transactions.append(
                 ManiphestTaskTransactionDescription(
-                    type="description", value=description
+                    type="description", value=_to_remarkup(description, format)
                 )
             )
         if priority is not None:
@@ -345,15 +360,20 @@ def register_tools(
 
     @mcp.tool()
     @handle_api_errors
-    def pha_task_add_comment(task_id: str, comment: str) -> dict:
+    def pha_task_add_comment(
+        task_id: str, comment: str, format: TextFormat = "remarkup"
+    ) -> dict:
         """
         Add a comment to a Phabricator task.
 
         Args:
             task_id: The ID, PHID of the task to add the comment to.
-            comment: The content of the comment, in Remarkup, where each newline
-                renders as a line break: write each paragraph and each list item
-                on one line, and separate paragraphs with a blank line.
+            comment: The content of the comment, by default in Remarkup, where
+                each newline renders as a line break: write each paragraph and
+                each list item on one line, and separate paragraphs with a blank
+                line.
+            format: Format of comment. With "markdown", the wrapped lines of each
+                paragraph and list item are joined before sending.
 
         Returns:
             Success status.
@@ -364,7 +384,7 @@ def register_tools(
             transactions=[
                 ManiphestTaskTransactionComment(
                     type="comment",
-                    value=comment,
+                    value=_to_remarkup(comment, format),
                 )
             ],
         )
@@ -700,6 +720,7 @@ def register_tools(
         vcs_type: str = "git",
         description: str = "",
         callsign: str = "",
+        format: TextFormat = "remarkup",
     ) -> dict:
         """
         Create a new repository in Phabricator.
@@ -707,10 +728,13 @@ def register_tools(
         Args:
             name: Repository name
             vcs_type: Version control system type ("git", "hg", "svn")
-            description: Repository description, in Remarkup, where each newline
-                renders as a line break: write each paragraph and each list item
-                on one line, and separate paragraphs with a blank line.
+            description: Repository description, by default in Remarkup, where
+                each newline renders as a line break: write each paragraph and
+                each list item on one line, and separate paragraphs with a blank
+                line.
             callsign: Optional repository callsign
+            format: Format of description. With "markdown", the wrapped lines of
+                each paragraph and list item are joined before sending.
 
         Returns:
             Created repository information
@@ -720,7 +744,7 @@ def register_tools(
         result = client.diffusion.create_repository(
             name=name,
             vcs_type=vcs_type,
-            description=description,
+            description=_to_remarkup(description, format),
             callsign=callsign if callsign else None,
         )
 
@@ -1019,6 +1043,7 @@ def register_tools(
         summary: str = "",
         test_plan: str = "",
         reviewers: list[str] | None = None,
+        format: TextFormat = "remarkup",
     ) -> dict:
         """
         Create a new code review (Differential revision).
@@ -1026,12 +1051,14 @@ def register_tools(
         Args:
             diff_id: PHID of the diff to review (use pha_diff_create_from_content to create a diff first)
             title: Review title
-            summary: Detailed description of the changes, in Remarkup, where each
-                newline renders as a line break: write each paragraph and each
-                list item on one line, and separate paragraphs with a blank line.
-            test_plan: How the changes were tested, in Remarkup, formatted like
-                summary
+            summary: Detailed description of the changes, by default in Remarkup,
+                where each newline renders as a line break: write each paragraph
+                and each list item on one line, and separate paragraphs with a
+                blank line.
+            test_plan: How the changes were tested, formatted like summary
             reviewers: List of reviewer usernames or PHIDs
+            format: Format of summary and test_plan. With "markdown", the wrapped
+                lines of each paragraph and list item are joined before sending.
 
         Returns:
             Created revision information
@@ -1048,9 +1075,13 @@ def register_tools(
         ]
 
         if summary:
-            transactions.append({"type": "summary", "value": summary})
+            transactions.append(
+                {"type": "summary", "value": _to_remarkup(summary, format)}
+            )
         if test_plan:
-            transactions.append({"type": "testPlan", "value": test_plan})
+            transactions.append(
+                {"type": "testPlan", "value": _to_remarkup(test_plan, format)}
+            )
         if reviewers:
             transactions.append({"type": "reviewers.add", "value": reviewers})
 
@@ -1149,23 +1180,26 @@ def register_tools(
         revision_id: str,
         comment: str,
         action: str = "comment",
+        format: TextFormat = "remarkup",
     ) -> dict:
         """
         Add a comment to a code review.
 
         Args:
             revision_id: Revision ID (e.g., "D123") or PHID
-            comment: Comment text, in Remarkup, where each newline renders as a
-                line break: write each paragraph and each list item on one line,
-                and separate paragraphs with a blank line.
+            comment: Comment text, by default in Remarkup, where each newline
+                renders as a line break: write each paragraph and each list item
+                on one line, and separate paragraphs with a blank line.
             action: Review action ("comment", "accept", "reject", "request-changes")
+            format: Format of comment. With "markdown", the wrapped lines of each
+                paragraph and list item are joined before sending.
 
         Returns:
             Success status
         """
         client = get_client_func()
 
-        transactions = [{"type": "comment", "value": comment}]
+        transactions = [{"type": "comment", "value": _to_remarkup(comment, format)}]
 
         if action == "accept":
             transactions.append({"type": "accept", "value": True})
@@ -1189,6 +1223,7 @@ def register_tools(
         summary: str = "",
         test_plan: str = "",
         comment: str = "",
+        format: TextFormat = "remarkup",
     ) -> dict:
         """
         Update an existing code review with new diff or metadata.
@@ -1197,13 +1232,14 @@ def register_tools(
             revision_id: Revision ID (e.g., "D123") or PHID
             new_diff_id: New diff PHID to update the review with
             title: New title (optional)
-            summary: New summary (optional), in Remarkup, where each newline
-                renders as a line break: write each paragraph and each list item
-                on one line, and separate paragraphs with a blank line.
-            test_plan: New test plan (optional), in Remarkup, formatted like
-                summary
-            comment: Comment explaining the update, in Remarkup, formatted like
-                summary
+            summary: New summary (optional), by default in Remarkup, where each
+                newline renders as a line break: write each paragraph and each
+                list item on one line, and separate paragraphs with a blank line.
+            test_plan: New test plan (optional), formatted like summary
+            comment: Comment explaining the update, formatted like summary
+            format: Format of summary, test_plan and comment. With "markdown", the
+                wrapped lines of each paragraph and list item are joined before
+                sending.
 
         Returns:
             Updated revision information
@@ -1217,11 +1253,17 @@ def register_tools(
         if title:
             transactions.append({"type": "title", "value": title})
         if summary:
-            transactions.append({"type": "summary", "value": summary})
+            transactions.append(
+                {"type": "summary", "value": _to_remarkup(summary, format)}
+            )
         if test_plan:
-            transactions.append({"type": "testPlan", "value": test_plan})
+            transactions.append(
+                {"type": "testPlan", "value": _to_remarkup(test_plan, format)}
+            )
         if comment:
-            transactions.append({"type": "comment", "value": comment})
+            transactions.append(
+                {"type": "comment", "value": _to_remarkup(comment, format)}
+            )
 
         if not transactions:
             return {"success": False, "error": "No updates specified"}
@@ -1397,17 +1439,20 @@ def register_tools(
         description: str = "",
         icon: str = "",
         color: str = "",
+        format: TextFormat = "remarkup",
     ) -> dict:
         """
         Create a new project in Phabricator.
 
         Args:
             name: Project name (required)
-            description: Project description, in Remarkup, where each newline
-                renders as a line break: write each paragraph and each list item
-                on one line, and separate paragraphs with a blank line.
+            description: Project description, by default in Remarkup, where each
+                newline renders as a line break: write each paragraph and each
+                list item on one line, and separate paragraphs with a blank line.
             icon: Project icon (e.g., "fa-briefcase", "fa-users")
             color: Project color (e.g., "red", "blue", "green")
+            format: Format of description. With "markdown", the wrapped lines of
+                each paragraph and list item are joined before sending.
 
         Returns:
             Created project information
@@ -1416,7 +1461,7 @@ def register_tools(
 
         result = client.project.create_project(
             name=name,
-            description=description,
+            description=_to_remarkup(description, format),
             icon=icon if icon else None,
             color=color if color else None,
         )
@@ -1501,6 +1546,7 @@ def register_tools(
         description: str = "",
         icon: str = "",
         color: str = "",
+        format: TextFormat = "remarkup",
     ) -> dict:
         """
         Update an existing project in Phabricator.
@@ -1508,11 +1554,14 @@ def register_tools(
         Args:
             project_phid: Project PHID to update
             name: New project name
-            description: New project description, in Remarkup, where each newline
-                renders as a line break: write each paragraph and each list item
-                on one line, and separate paragraphs with a blank line.
+            description: New project description, by default in Remarkup, where
+                each newline renders as a line break: write each paragraph and
+                each list item on one line, and separate paragraphs with a blank
+                line.
             icon: New project icon
             color: New project color
+            format: Format of description. With "markdown", the wrapped lines of
+                each paragraph and list item are joined before sending.
 
         Returns:
             Updated project information
@@ -1525,7 +1574,9 @@ def register_tools(
         if name:
             transactions.append({"type": "name", "value": name})
         if description:
-            transactions.append({"type": "description", "value": description})
+            transactions.append(
+                {"type": "description", "value": _to_remarkup(description, format)}
+            )
         if icon:
             transactions.append({"type": "icon", "value": icon})
         if color:

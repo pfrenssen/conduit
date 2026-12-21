@@ -9,7 +9,7 @@ pha_diff_get and pha_diff_get_content methods.
 import base64
 import time
 import unittest
-from unittest.mock import Mock, patch
+from unittest.mock import MagicMock, Mock, patch
 
 from conduit.client.base import PhabricatorAPIError
 from conduit.client.unified import PhabricatorClient
@@ -573,6 +573,78 @@ class TestTaskCustomFields(unittest.TestCase):
         self.assertFalse(result["success"])
         self.assertEqual(result["error_code"], "VALIDATION_ERROR")
         self.assertIn("repository", result["error"])
+
+
+class TestTextFormat(unittest.TestCase):
+    """Tests for the format parameter of the tools that write Remarkup text."""
+
+    WRAPPED = "one\ntwo\n\n- three\n  four"
+    JOINED = "one two\n\n- three four"
+
+    # Each tool with its required parameters and its text parameters.
+    TOOLS = (
+        ("pha_task_create", {"title": "Task"}, ["description"]),
+        ("pha_task_update", {"task_id": "1"}, ["description"]),
+        ("pha_task_add_comment", {"task_id": "1"}, ["comment"]),
+        ("pha_repository_create", {"name": "Repository"}, ["description"]),
+        (
+            "pha_diff_create",
+            {"diff_id": "PHID-DIFF-abc", "title": "Revision"},
+            ["summary", "test_plan"],
+        ),
+        ("pha_diff_add_comment", {"revision_id": "D1"}, ["comment"]),
+        (
+            "pha_diff_update",
+            {"revision_id": "D1"},
+            ["summary", "test_plan", "comment"],
+        ),
+        ("pha_project_create", {"name": "Project"}, ["description"]),
+        ("pha_project_update", {"project_phid": "PHID-PROJ-abc"}, ["description"]),
+    )
+
+    def _sent_values(self, name, required, text_parameters, **kwargs):
+        """Call a tool and return the text values it passes to the client."""
+        client = MagicMock()
+        text = dict.fromkeys(text_parameters, self.WRAPPED)
+        result = _capture_tools(lambda: client)[name](**required, **text, **kwargs)
+        self.assertTrue(result["success"], result)
+
+        values = []
+        for call in client.mock_calls:
+            values.extend(call.kwargs.values())
+            values.extend(t["value"] for t in call.kwargs.get("transactions", []))
+        return [value for value in values if value in (self.WRAPPED, self.JOINED)]
+
+    def test_text_is_unchanged_by_default(self):
+        """Without format, every tool sends the text as it is."""
+        for name, required, text_parameters in self.TOOLS:
+            with self.subTest(name):
+                self.assertEqual(
+                    self._sent_values(name, required, text_parameters),
+                    [self.WRAPPED] * len(text_parameters),
+                )
+
+    def test_markdown_lines_are_joined(self):
+        """With format="markdown", every tool joins the wrapped lines."""
+        for name, required, text_parameters in self.TOOLS:
+            with self.subTest(name):
+                self.assertEqual(
+                    self._sent_values(
+                        name, required, text_parameters, format="markdown"
+                    ),
+                    [self.JOINED] * len(text_parameters),
+                )
+
+    def test_phorge_stores_joined_description(self):
+        """Phorge stores the joined text."""
+        config = get_config()
+        client = PhabricatorClient(config.url, config.token)
+        result = _capture_tools(lambda: client)["pha_task_create"](
+            title="Task in Markdown", description=self.WRAPPED, format="markdown"
+        )
+
+        self.assertTrue(result["success"], result)
+        self.assertEqual(result["task"]["description"], self.JOINED)
 
 
 class TestTaskCreateReadBackFailure(unittest.TestCase):
