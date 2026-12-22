@@ -7,7 +7,7 @@ name = "conduit-mcp"
 version = "0.2.2"
 description = "The MCP Server for Phabricator and Phorge"
 readme = "README.md"
-requires-python = ">=3.11"
+requires-python = ">=3.15"
 authors = [
     {name = "mcpnow.io", email = "support@mcpnow.io"}
 ]
@@ -19,7 +19,7 @@ classifiers = [
     "License :: OSI Approved :: MIT License",
     "Operating System :: OS Independent",
     "Programming Language :: Python :: 3",
-    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.15",
     "Topic :: Software Development :: Libraries :: Python Modules",
     "Topic :: Internet :: WWW/HTTP :: HTTP Servers",
     "Topic :: Software Development :: Bug Tracking",
@@ -36,20 +36,11 @@ Bug-Reports = "https://github.com/mcpnow-io/conduit/issues"
 Source = "https://github.com/mcpnow-io/conduit"
 Wiki = "https://github.com/mcpnow-io/conduit/wiki"
 
-[project.optional-dependencies]
+[dependency-groups]
 dev = [
-    "flake8",
     "prek",
     "pytest",
     "pytest-cov",
-    "setuptools",
-]
-test = [
-    "flake8",
-    "prek",
-    "pytest",
-    "pytest-cov",
-    "setuptools",
 ]
 
 [project.scripts]

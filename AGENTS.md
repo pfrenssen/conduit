@@ -25,10 +25,12 @@ Conduit is a Model Context Protocol (MCP) server that provides seamless integrat
 
 ### Environment Setup
 
-The project needs Python 3.11 or later. Create the virtual environment in `venv/` (ignored by git), install the project with its test dependencies, and install the git pre-commit hook:
+The project needs Python 3.15 or later (`requires-python` in `pyproject.toml`). Create the virtual environment `.venv/` with the project and the dependency versions of `uv.lock`, and install the git pre-commit hook:
 ```bash
-uv venv venv && VIRTUAL_ENV=venv uv pip install -e '.[test]' && venv/bin/prek install
+uv sync && uv run prek install
 ```
+
+CI and the `Dockerfile` install the versions of `uv.lock` too. `uv run` first brings `.venv/` in line with `uv.lock`, so run every command through it. Dependabot proposes updates of `uv.lock` every week (`.github/dependabot.yml`). After a change of the dependencies in `pyproject.toml`, run `uv lock` and commit `uv.lock`.
 
 The server reads its configuration from environment variables: `PHABRICATOR_TOKEN`, `PHABRICATOR_URL`, and optionally `PHABRICATOR_PROXY` (e.g. `socks5://127.0.0.1:1080`) and `PHABRICATOR_DISABLE_CERT_VERIFY=1` (security risk).
 
@@ -38,12 +40,12 @@ The Conduit MCP Server supports two execution modes:
 
 #### 1. Stdio Mode (Default)
 - **Required**: `PHABRICATOR_TOKEN`, `PHABRICATOR_URL`
-- **Run**: `python run.py`
+- **Run**: `uv run python run.py`
 
 #### 2. HTTP Mode (Streamable HTTP or SSE)
 - **Required**: `PHABRICATOR_URL` only
 - **Token**: Provided via HTTP header `X-PHABRICATOR-TOKEN`
-- **Run**: `python run.py --transport http --host 127.0.0.1 --port 8000` (endpoint `/mcp`), or `--transport sse` (endpoint `/sse`)
+- **Run**: `uv run python run.py --transport http --host 127.0.0.1 --port 8000` (endpoint `/mcp`), or `--transport sse` (endpoint `/sse`)
 - Without `--transport`, `--host` or `--port` selects SSE for backward compatibility
 
 ### Testing
@@ -58,14 +60,14 @@ Use `docker ps` to determine whether the user has run the phorge image already. 
 `docker exec phorge_debug /usr/local/bin/get-api-token.sh` prints the User API token. Run the tests with the token read from the container, so it never appears in the command:
 ```bash
 PHABRICATOR_TOKEN="$(docker exec phorge_debug /usr/local/bin/get-api-token.sh)" \
-PHABRICATOR_URL=http://127.0.0.1:8080/api/ venv/bin/pytest
+PHABRICATOR_URL=http://127.0.0.1:8080/api/ uv run pytest
 ```
 
 **Note on Testing Strategy**: The unit tests in this project are designed to test against live Phabricator/Phorge instances without mocking. This ensures all code works correctly with real API responses. Tests accept a `PHABRICATOR_URL` and `PHABRICATOR_TOKEN` environment variable to connect to the test instance. All tests in `conduit/client/tests/` and `conduit/tests/` are integration tests that verify real API behavior.
 
 ### Code Quality Tools
 - **Security**: bandit scanning (`.bandit_scan.cfg`)
-- **Pre-commit**: `prek` runs the checks of `.pre-commit-config.yaml` on every commit; `venv/bin/prek run -a` runs them on all files, as CI does. Ruff is not pinned: the hooks run its latest release through `uvx`
+- **Pre-commit**: `prek` runs the checks of `.pre-commit-config.yaml` on every commit; `uv run prek run -a` runs them on all files, as CI does. Ruff is not pinned: the hooks run its latest release through `uvx`
 
 ## API Patterns
 
@@ -191,7 +193,7 @@ client.maniphest.edit_task(task_id, transactions)
 ## FastMCP Debugging Guide
 
 ### Inspect the Tools an Agent Sees
-Registering the tools needs no Phorge instance. Run with `venv/bin/python`:
+Registering the tools needs no Phorge instance. Run with `uv run python`:
 ```python
 import asyncio
 from fastmcp import FastMCP

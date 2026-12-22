@@ -20,7 +20,7 @@ After installation, restart your shell or terminal to apply the environment vari
 
 Then run:
 ```bash
-uvx --from git+https://github.com/mcpnow-io/conduit conduit-mcp
+uvx --from git+https://github.com/pfrenssen/conduit conduit-mcp
 ```
 
 ### From Source
@@ -28,14 +28,14 @@ To install from source for development or contribution:
 
 ```bash
 # Clone the repository
-git clone https://github.com/mcpnow-io/conduit.git
+git clone https://github.com/pfrenssen/conduit.git
 cd conduit
 
 # Install in development mode with all dependencies
-pip install -e .[dev]
+uv sync
 ```
 
-This will install the package in editable mode with all development dependencies.
+This will install the package in editable mode in `.venv/`, with the dependency versions of `uv.lock` and all development dependencies.
 
 ### Docker
 The repository includes a [`Dockerfile`](Dockerfile) that packages the MCP server for **HTTP/SSE** mode.
@@ -87,10 +87,10 @@ Two HTTP transports are available:
 
 ```bash
 # Streamable HTTP, endpoint http://127.0.0.1:8000/mcp
-conduit-mcp --transport http --host 127.0.0.1 --port 8000
+uv run conduit-mcp --transport http --host 127.0.0.1 --port 8000
 
 # SSE, endpoint http://127.0.0.1:8000/sse
-conduit-mcp --transport sse --host 127.0.0.1 --port 8000
+uv run conduit-mcp --transport sse --host 127.0.0.1 --port 8000
 ```
 
 Use Streamable HTTP when the client supports it. The MCP specification deprecated the SSE transport, and an SSE client must initialize a new session after a server restart; a client that does not gets `Invalid request parameters` for every call until it reconnects. Without `--transport`, `--host` or `--port` selects SSE, for backward compatibility.
